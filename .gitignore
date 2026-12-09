@@ -11,3 +11,6 @@ products/*/*/cad/export/*
 
 .claude/settings.local.json
 .claude/.cc-writes/
+
+# macOS
+.DS_Store
