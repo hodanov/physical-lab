@@ -9,3 +9,4 @@
 
 - [ADR-0001: Mac指向の分割メンブレン・シザー構成](0001-mac-oriented-split-membrane-scissor.md)
 - [ADR-0002: 左右間接続に USB-C を使う](0002-usb-c-inter-half-link.md)
+- [ADR-0003: PCB は KiCad で設計し、キー配置と外形はコード CAD から生成する](0003-kicad-pcb-with-scripted-placement.md)

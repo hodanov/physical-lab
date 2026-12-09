@@ -22,6 +22,18 @@ low-profile split keyboard.
 - STEP is the neutral CAD master for manufacturing exchange.
 - STL is the 3D-print export format.
 
+## PCB
+
+- Design the schematic and layout in KiCad 9 or later; the KiCad project
+  under `pcb/` is the PCB source of truth (see `docs/adr/0003-*`).
+- Generate key contact pad placement, the board outline, and mounting holes
+  from the `tsugu65` layout/case parameters with a script. Do not move them by
+  hand in KiCad; change the code-CAD parameters first.
+- Route antenna, power, and USB traces by hand. Autorouting is allowed only
+  for the key matrix.
+- Run ERC/DRC and produce manufacturing outputs (Gerber, drill, BOM,
+  placement, STEP) with `kicad-cli`; do not commit generated outputs.
+
 ## Design constraints
 
 - US ANSI 65%-class layout with no function-key row

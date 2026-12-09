@@ -12,7 +12,7 @@ MacBook Airとの行き来で迷わない配列と打鍵感を目指す、薄型
 （shift、space、return、delete）のスタビライザー固定部は、ドナー実測後に追加する
 （現状は中央の開口のみ）。FreeCADの寸法入り図面はスクリプトで生成できる
 （`drawings/`）。PCB、電池、アンテナの配置、電子回路、ファームウェア、製造物は
-未作成。
+未作成。完成までの残作業は [ロードマップ](docs/plan/roadmap.md) にまとめた。
 
 ## 確定仕様
 
@@ -35,6 +35,9 @@ MacBook Airとの行き来で迷わない配列と打鍵感を目指す、薄型
   （[ADR-0002](docs/adr/0002-usb-c-inter-half-link.md)）
 - 筐体: 軽量な非金属を基本とし、標準姿勢は0〜3度の低い傾斜にする
 - CAD: build123dでモデリングし、FreeCADで図面・解析を行う。単位はミリメートル
+- PCB: KiCad（9以降）で設計する。キー接点パッドの配置と基板外形・取付穴は
+  コードCADのパラメータからスクリプトで生成する
+  （[ADR-0003](docs/adr/0003-kicad-pcb-with-scripted-placement.md)）
 - 試作筐体: DMM.makeのPA12を候補とする
 
 ## 物理レイアウト
