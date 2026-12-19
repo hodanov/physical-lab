@@ -3,8 +3,8 @@
 ## Product
 
 A desk-side room air monitor: a Raspberry Pi 3 Model B+ reads CO2,
-temperature, and humidity from a Sensirion SCD40 and tells the owner when to
-ventilate.
+temperature, and humidity from an M5Stack CO2 Unit (Sensirion SCD40) and tells
+the owner when to ventilate.
 
 ## Software
 
@@ -27,7 +27,9 @@ ventilate.
 ## Design constraints
 
 - Measure with the SCD40 in periodic mode (one reading every 5 seconds).
-- Power the sensor from the Pi's 3.3 V pin; I2C address `0x62` on bus 1.
+- Power the M5Stack CO2 Unit from the Pi's 5 V pin (its on-board DC-DC makes
+  3.3 V; I2C signals are 3.3 V, so SDA/SCL connect to the Pi directly). I2C
+  address `0x62` on bus 1.
 - Ventilation alert: CO2 above 1000 ppm for 5 minutes; clear below 800 ppm;
   at most one alert per 30 minutes.
 - Never open router ports. Remote access goes through Tailscale only.
