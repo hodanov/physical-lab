@@ -1,0 +1,83 @@
+# Air Monitor
+
+部屋の CO2・温度・湿度を測って、空気がこもってきたらスマホに「換気して」と
+知らせる卓上モニター。眠っていた Raspberry Pi 3 Model B+ を使う。
+
+## Status
+
+部品選定と構成を決めた段階。最初のマイルストーン（M1）として、センサーの
+値をターミナルに表示する Go の CLI（`software/`）を作成済み。実機での動作確認、
+データ保存、通知、ダッシュボードは未着手。
+
+## 仕様
+
+- 本体: Raspberry Pi 3 Model B+（RAM 1GB）+ Raspberry Pi OS Lite (64-bit, trixie)
+- センサー: Sensirion SCD40（光音響 NDIR）。CO2・温度・湿度を I2C で読む
+  （部品は [BOM](bom/parts.md)）
+- ソフトウェア: Go の常駐プログラム `airmon`。5 秒ごとに読み取る
+  （[ADR-0001](docs/adr/0001-go-daemon-sqlite-ntfy.md)）
+- 通知: CO2 が 1000 ppm を 5 分続けて超えたら ntfy でスマホへ通知し、800 ppm を
+  下回ったら解除する。同じ通知は 30 分に 1 回まで（M2）
+- 表示: Pi 上の小さな Web ダッシュボード。Tailscale 経由でだけ見る（M3）
+
+## 配線
+
+SCD40 モジュールの SH 4P（Qwiic）端子から、Qwiic - 4ピンメスのケーブルで
+Pi の GPIO ヘッダへつなぐ。3.3 V で給電する。
+
+| センサー側（ケーブル色） | Pi 3B+ のピン |
+|---|---|
+| GND（黒） | 6（GND） |
+| 3.3V（赤） | 1（3.3V） |
+| SDA（青） | 3（GPIO2 / SDA1） |
+| SCL（黄） | 5（GPIO3 / SCL1） |
+
+I2C アドレスは `0x62`。センサーは Pi 本体の熱を拾うので、ケーブルの長さぶん
+（15 cm）は離して置く。
+
+## セットアップ
+
+1. Raspberry Pi Imager で Raspberry Pi OS Lite (64-bit) を書き込む。カスタマイズで
+   ホスト名、ユーザー、Wi-Fi、タイムゾーン（Asia/Tokyo）を設定し、SSH は公開鍵
+   認証のみにする。
+2. 起動後に更新し、I2C を有効にする。
+
+   ```sh
+   sudo apt update && sudo apt full-upgrade -y
+   sudo apt install -y i2c-tools
+   sudo raspi-config nonint do_i2c 0
+   sudo reboot
+   ```
+
+3. センサーが見えることを確かめる。表に `62` が出れば OK。
+
+   ```sh
+   i2cdetect -y 1
+   ```
+
+4. ルーターのポートは開けない。外から見るときは Pi に Tailscale を入れる。
+
+## M1: 値を表示する
+
+Mac でクロスコンパイルして Pi へ送る。
+
+```sh
+cd software
+GOOS=linux GOARCH=arm64 go build -o airmon ./cmd/airmon
+scp airmon <user>@<pi-host>:~/
+ssh <user>@<pi-host> ./airmon
+```
+
+起動から最初の値が出るまで約 5 秒かかる。`Ctrl-C` で止めると、センサーの
+周期測定も止める。
+
+## マイルストーン
+
+1. M1: センサーの値をターミナルに表示する（作成済み、実機未確認）
+2. M2: SQLite に 1 分平均を保存し、ntfy で通知する。systemd で常駐させる
+3. M3: Web ダッシュボードでグラフを見る。Tailscale から接続する
+
+## 秘密情報
+
+このリポジトリは公開している。ntfy のトピック名（知っていれば誰でも通知を
+読める）や Tailscale の認証キーはコミットせず、`.env` か環境変数で渡す。
