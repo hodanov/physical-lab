@@ -1,3 +1,5 @@
+# Every hook runs a tool pinned in mise.toml (or uv.lock), so pre-commit and
+# CI use the same versions. Run `mise install` once before `pre-commit install`.
 repos:
   - repo: local
     hooks:
@@ -11,15 +13,38 @@ repos:
         entry: uv run ruff check --fix
         language: system
         types_or: [python, pyi]
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.1
-    hooks:
       - id: gitleaks
-  - repo: https://github.com/rhysd/actionlint
-    rev: v1.7.12
-    hooks:
+        name: gitleaks
+        entry: mise exec -- gitleaks git --pre-commit --redact --staged --verbose
+        language: system
+        pass_filenames: false
       - id: actionlint
-  - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.33.1
-    hooks:
+        name: actionlint
+        entry: mise exec -- actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
       - id: zizmor
+        name: zizmor
+        entry: mise exec -- zizmor --min-severity low
+        language: system
+        files: ^\.github/(workflows/.*\.ya?ml|actions/.*/action\.ya?ml|dependabot\.ya?ml)$
+      - id: prettier
+        name: prettier
+        entry: mise exec -- prettier --write --ignore-unknown
+        language: system
+        types_or: [yaml, json, markdown]
+      - id: yamllint
+        name: yamllint
+        entry: mise exec -- yamllint --strict
+        language: system
+        types: [yaml]
+      - id: gofmt
+        name: gofmt
+        entry: mise exec -- gofmt -l -w
+        language: system
+        types: [go]
+      - id: hadolint
+        name: hadolint
+        entry: mise exec -- hadolint
+        language: system
+        types: [dockerfile]

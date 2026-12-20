@@ -15,41 +15,62 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: ./.github/actions/setup-mise
         with:
-          enable-cache: true
+          tools: uv
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock', '.python-version') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
       - run: uv sync --locked
-      - run: uv run ruff format --check .
-      - run: uv run ruff check .
-      - run: uv run mypy
+      - run: mise run py:lint
+      - run: uv cache prune --ci
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: ./.github/actions/setup-mise
         with:
-          enable-cache: true
+          tools: uv
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock', '.python-version') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
       # OCP (OpenCASCADE bindings) links against libGL.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1
       - run: uv sync --locked
-      - run: uv run pytest
+      - run: mise run py:test
+      - run: uv cache prune --ci
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: ./.github/actions/setup-mise
         with:
-          enable-cache: true
+          tools: uv
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock', '.python-version') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1
       - run: uv sync --locked
       - run: uv run tsugu65-build
@@ -60,3 +81,4 @@ jobs:
             products/keyboard/tsugu-65/cad/export/
             !products/keyboard/tsugu-65/cad/export/.gitkeep
           if-no-files-found: error
+      - run: uv cache prune --ci
