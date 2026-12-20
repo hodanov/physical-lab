@@ -5,6 +5,7 @@
 package scd4x
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"time"
@@ -86,7 +87,7 @@ func (s *Sensor) Read() (Measurement, error) {
 }
 
 func (s *Sensor) command(code uint16) error {
-	if err := s.bus.Write([]byte{byte(code >> 8), byte(code)}); err != nil {
+	if err := s.bus.Write(binary.BigEndian.AppendUint16(nil, code)); err != nil {
 		return fmt.Errorf("scd4x: command %#04x: %w", code, err)
 	}
 	return nil

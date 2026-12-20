@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -18,6 +19,12 @@ import (
 const ventilateAt = 1000
 
 func main() {
+	os.Exit(realMain())
+}
+
+// realMain returns the exit code, so that deferred cleanup runs before
+// main calls os.Exit.
+func realMain() int {
 	bus := flag.String("bus", "/dev/i2c-1", "I2C bus device")
 	flag.Parse()
 
@@ -26,11 +33,12 @@ func main() {
 
 	if err := run(ctx, *bus); err != nil {
 		fmt.Fprintln(os.Stderr, "airmon:", err)
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
-func run(ctx context.Context, busPath string) error {
+func run(ctx context.Context, busPath string) (err error) {
 	dev, err := i2c.Open(busPath, scd4x.Address)
 	if err != nil {
 		return err
@@ -46,7 +54,9 @@ func run(ctx context.Context, busPath string) error {
 	if err := sensor.StartPeriodic(); err != nil {
 		return err
 	}
-	defer sensor.StopPeriodic()
+	defer func() {
+		err = errors.Join(err, sensor.StopPeriodic())
+	}()
 
 	fmt.Println("measuring every 5 s (Ctrl-C to stop)")
 	ticker := time.NewTicker(time.Second)
