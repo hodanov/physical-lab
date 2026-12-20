@@ -1,3 +1,11 @@
+- name: Install the Tailscale signing key after checking its fingerprint
+  ansible.builtin.include_role:
+    name: verified_apt_key
+  vars:
+    verified_apt_key_name: tailscale
+    verified_apt_key_url: "{{ tailscale_apt_key_url }}"
+    verified_apt_key_fingerprints: "{{ tailscale_apt_key_fingerprints }}"
+
 - name: Add the Tailscale APT repository
   ansible.builtin.deb822_repository:
     name: tailscale
@@ -5,7 +13,7 @@
     uris: https://pkgs.tailscale.com/stable/debian
     suites: "{{ ansible_facts.distribution_release }}"
     components: main
-    signed_by: "https://pkgs.tailscale.com/stable/debian/{{ ansible_facts.distribution_release }}.noarmor.gpg"
+    signed_by: /etc/apt/keyrings/tailscale.asc
 
 - name: Install Tailscale
   ansible.builtin.apt:

@@ -1,0 +1,84 @@
+- name: Install gpg to read key fingerprints
+  ansible.builtin.apt:
+    name: gpg
+    install_recommends: false
+
+- name: Create the APT keyring directory
+  ansible.builtin.file:
+    path: "{{ verified_apt_key_dir }}"
+    state: directory
+    mode: "0755"
+
+# The scratch steps below run on every play, also in check mode, and change nothing
+# outside the scratch directory, so they report no change.
+- name: "Create a scratch directory for the key: {{ verified_apt_key_name }}"
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: .apt-key
+  register: verified_apt_key_scratch
+  changed_when: false
+  check_mode: false
+
+- name: "Check the key, then install it: {{ verified_apt_key_name }}"
+  block:
+    - name: "Download the key: {{ verified_apt_key_name }}"
+      ansible.builtin.get_url:
+        url: "{{ verified_apt_key_url }}"
+        dest: "{{ verified_apt_key_scratch.path }}/key.asc"
+        mode: "0600"
+      changed_when: false
+      check_mode: false
+
+    - name: "List the primary key fingerprints: {{ verified_apt_key_name }}"
+      ansible.builtin.command:
+        argv:
+          - gpg
+          - --homedir
+          - "{{ verified_apt_key_scratch.path }}"
+          - --batch
+          - --with-colons
+          - --show-keys
+          - "{{ verified_apt_key_scratch.path }}/key.asc"
+      register: verified_apt_key_listing
+      changed_when: false
+      check_mode: false
+
+    # In gpg's colon listing, the `fpr` line right after each `pub` line holds that
+    # primary key's fingerprint in field 10. Subkeys (`sub`) are bound by signatures
+    # from a primary key, so pinning every primary key pins the whole file.
+    - name: "Check against the pinned fingerprints: {{ verified_apt_key_name }}"
+      vars:
+        verified_apt_key_lines: "{{ verified_apt_key_listing.stdout_lines }}"
+        verified_apt_key_found: >-
+          {{ verified_apt_key_lines | zip(verified_apt_key_lines[1:])
+             | selectattr('0', 'match', 'pub:') | map(attribute='1')
+             | map('split', ':') | map(attribute='9') | list }}
+      ansible.builtin.assert:
+        that:
+          - verified_apt_key_found | length > 0
+          - verified_apt_key_found | sort | unique
+            == verified_apt_key_fingerprints | map('upper') | sort | unique
+        fail_msg: >-
+          The signing key at {{ verified_apt_key_url }} has primary key fingerprints
+          {{ verified_apt_key_found | join(', ') }}, but the pinned ones are
+          {{ verified_apt_key_fingerprints | join(', ') }}. The key was not installed.
+          If the vendor announced a new key, update the pinned fingerprints as the
+          README's "署名鍵の指紋" section describes; otherwise treat it as tampering.
+        quiet: true
+
+    - name: "Install the checked key: {{ verified_apt_key_name }}"
+      ansible.builtin.copy:
+        src: "{{ verified_apt_key_scratch.path }}/key.asc"
+        remote_src: true
+        dest: "{{ verified_apt_key_dir }}/{{ verified_apt_key_name }}.asc"
+        owner: root
+        group: root
+        mode: "0644"
+
+  always:
+    - name: Remove the scratch directory
+      ansible.builtin.file:
+        path: "{{ verified_apt_key_scratch.path }}"
+        state: absent
+      changed_when: false
+      check_mode: false

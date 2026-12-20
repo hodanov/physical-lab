@@ -1,0 +1,6 @@
+# Tailscale's APT signing key. Tailscale does not publish the fingerprint in its
+# docs, so it is pinned from the key served at pkgs.tailscale.com on 2026-12-20
+# (rsa4096, created 2020-02-25, no expiry, valid self-signatures).
+tailscale_apt_key_url: "https://pkgs.tailscale.com/stable/debian/{{ ansible_facts.distribution_release }}.gpg"
+tailscale_apt_key_fingerprints:
+  - 2596A99EAAB33821893C0A79458CA832957F5868
