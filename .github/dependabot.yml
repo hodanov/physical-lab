@@ -1,7 +1,12 @@
 version: 2
 updates:
+  # Tool versions in mise.toml / mise.lock are bumped by
+  # .github/workflows/automation-tools-bump.yml (Dependabot cannot read them).
+
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
     cooldown:
@@ -14,8 +19,27 @@ updates:
     cooldown:
       default-days: 14
 
-  - package-ecosystem: "pre-commit"
-    directory: "/"
+  # Go modules, Dockerfiles, and Compose files live inside each product
+  # (products/<category>/<product>/...), so the globs pick up new ones.
+  - package-ecosystem: "gomod"
+    directories:
+      - "/products/**/*"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/products/**/*"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/products/**/*"
     schedule:
       interval: "weekly"
     cooldown:

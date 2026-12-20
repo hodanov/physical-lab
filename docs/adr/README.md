@@ -46,3 +46,4 @@ ADR を `置換` にして新旧の ADR から相互にリンクする。判断�
 - [ADR-0003: コード CAD を正本にし、FreeCAD を図面・解析に使う](0003-code-cad-source-of-truth.md)
 - [ADR-0004: TechDraw の図面をスクリプトで生成する](0004-scripted-techdraw-drawings.md)
 - [ADR-0005: SolidCraft を採用せず、コード CAD の路線を続ける](0005-keep-code-cad-over-solidcraft.md)
+- [ADR-0006: mise でツールを管理し、CI にセキュリティチェックを入れる](0006-mise-toolchain-and-ci-security.md)

@@ -8,5 +8,7 @@
       "Bash(uv sync --locked *)",
       "Bash(uv lock --check *)"
     ]
-  }
+  },
+  "enabledPlugins": {},
+  "extraKnownMarketplaces": {}
 }
