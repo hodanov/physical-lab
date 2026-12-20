@@ -1,0 +1,10 @@
+# Air Monitor のアーキテクチャ決定記録
+
+このディレクトリには、Air Monitor だけに適用する長期的な決定を置く。
+
+[リポジトリ全体の ADR 規約](../../../../../docs/adr/README.md) に従い、この
+ディレクトリでは `0001` から連番を振る。
+
+## ADR一覧
+
+- [ADR-0001: Go の常駐プログラムで測り、SQLite に保存し、ntfy で通知する](0001-go-daemon-sqlite-ntfy.md)
