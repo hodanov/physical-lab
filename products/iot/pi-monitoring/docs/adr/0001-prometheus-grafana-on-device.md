@@ -64,6 +64,8 @@ Tailscale でだけ入る。後で Air Monitor など、この Pi で動くプ�
 - Prometheus は microSD に少しずつ書き続ける。15 秒間隔・数百系列の規模なので
   影響は小さい見込みだが、microSD の読み書きもダッシュボードで見る。
 - tailnet で HTTPS 証明書を有効にする必要がある（Tailscale の管理画面）。
+- Tailscale 自体もプレイブックが公式の APT リポジトリから入れ、unattended-upgrades
+  の対象にする。ログインはブラウザでの認証が要るので手作業のまま残す。
 - 初回は Pi で初期パスワードを読んでサインインし、自分のパスワードに変える
   手間がある。ブラウザに覚えさせれば、その後は入力しなくてよい。
 - Air Monitor が `/metrics` を出すようになったら、`prometheus/prometheus.yml` に

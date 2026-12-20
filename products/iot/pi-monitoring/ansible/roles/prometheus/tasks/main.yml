@@ -1,6 +1,8 @@
-- name: Install Prometheus
+- name: Install Prometheus and promtool
   ansible.builtin.apt:
-    name: prometheus
+    name:
+      - prometheus
+      - promtool
     install_recommends: false
 
 - name: Create the configuration directories

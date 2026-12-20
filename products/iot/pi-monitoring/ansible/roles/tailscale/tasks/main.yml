@@ -1,0 +1,63 @@
+- name: Add the Tailscale APT repository
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    types: deb
+    uris: https://pkgs.tailscale.com/stable/debian
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: main
+    signed_by: "https://pkgs.tailscale.com/stable/debian/{{ ansible_facts.distribution_release }}.noarmor.gpg"
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    install_recommends: false
+    update_cache: true
+
+- name: Let unattended-upgrades update Tailscale
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52pi-monitoring-tailscale
+    content: |
+      // Managed by physical-lab products/iot/pi-monitoring/ansible.
+      Unattended-Upgrade::Origins-Pattern:: "site=pkgs.tailscale.com";
+    mode: "0644"
+
+- name: Keep tailscaled running
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    enabled: true
+    state: started
+
+- name: Read the Tailscale status
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status_raw
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Derive the tailnet address
+  vars:
+    tailscale_status: "{{ tailscale_status_raw.stdout | default('{}', true) | from_json }}"
+  ansible.builtin.set_fact:
+    tailscale_backend_state: "{{ tailscale_status.BackendState | default('Unknown') }}"
+    tailscale_cert_domains: "{{ tailscale_status.CertDomains | default([], true) }}"
+    tailscale_hostname: "{{ (tailscale_status.Self.DNSName | default('')) | regex_replace('\\.$', '') }}"
+
+- name: Check that Tailscale is signed in
+  ansible.builtin.assert:
+    that:
+      - tailscale_backend_state == "Running"
+      - tailscale_hostname | length > 0
+    fail_msg: >-
+      Tailscale is installed but not signed in (state: {{ tailscale_backend_state }}).
+      On the Pi, run `sudo tailscale up`, open the URL it prints, and sign in with the
+      same Tailscale account as your Mac. Then run this playbook again.
+    quiet: true
+
+- name: Check that the tailnet issues HTTPS certificates
+  ansible.builtin.assert:
+    that:
+      - tailscale_cert_domains | length > 0
+    fail_msg: >-
+      HTTPS certificates are off for this tailnet. In the Tailscale admin console, open
+      DNS and turn on MagicDNS and HTTPS Certificates, then run this playbook again.
+    quiet: true
