@@ -13,7 +13,8 @@ voltage). The dashboard is reached in a browser over Tailscale only.
 - `grafana/` — provisioned datasource, dashboard provider, and dashboard JSON.
 - `collector/` — `rpi_vcgencmd.py`, run by a systemd timer as the
   `prometheus` user. Standard library only; it runs on the Pi's Python 3.13.
-- `ansible/` — the playbook that installs and configures everything.
+- `ansible/` — the playbook that installs and configures everything,
+  Tailscale included. Signing in to Tailscale (`tailscale up`) stays manual.
 
 ## Design constraints
 

@@ -139,6 +139,12 @@ aube = { path = ".mise/locks/npm-prettier/3.8.1", digest = "sha256:ff0d4bca0c4b6
 backend = "npm:prettier"
 specifiers = ["3.8.1"]
 
+[[tools."pipx:ansible-lint"]]
+version = "26.11.1"
+backend = "pipx:ansible-lint"
+specifiers = ["26.11.1"]
+uv = { path = ".mise/locks/pipx-ansible-lint/26.11.1", digest = "sha256:d7a3ac1b42563ba1d49d430332dead0817654dda0b9486398d6fd29ec1cc6c93" }
+
 [[tools."pipx:yamllint"]]
 version = "1.37.1"
 backend = "pipx:yamllint"

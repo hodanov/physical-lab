@@ -10,27 +10,15 @@
           - ansible_facts.distribution_release == "trixie"
         fail_msg: This playbook targets Raspberry Pi OS based on Debian trixie.
 
-    - name: Read the Tailscale status
-      ansible.builtin.command: tailscale status --json
-      register: tailscale_status_raw
-      changed_when: false
-      check_mode: false
-
-    - name: Derive the tailnet address
-      vars:
-        tailscale_status: "{{ tailscale_status_raw.stdout | from_json }}"
-      ansible.builtin.set_fact:
-        tailscale_backend_state: "{{ tailscale_status.BackendState }}"
-        pi_monitoring_hostname: "{{ tailscale_status.Self.DNSName | regex_replace('\\.$', '') }}"
-
-    - name: Check that Tailscale is connected
-      ansible.builtin.assert:
-        that:
-          - tailscale_backend_state == "Running"
-          - pi_monitoring_hostname | length > 0
-        fail_msg: Run `tailscale up` on the Pi first.
+    - name: Install the helper that APT repository roles need
+      ansible.builtin.apt:
+        name: python3-debian
+        install_recommends: false
+        update_cache: true
+        cache_valid_time: 3600
 
   roles:
+    - tailscale
     - node_exporter
     - rpi_collector
     - prometheus
@@ -41,5 +29,5 @@
     - name: Show where the dashboard lives
       ansible.builtin.debug:
         msg: >-
-          Open https://{{ pi_monitoring_hostname }}/ from a device on the tailnet and sign in
+          Open https://{{ tailscale_hostname }}/ from a device on the tailnet and sign in
           as admin with the password from `sudo cat {{ grafana_admin_password_file }}`.
