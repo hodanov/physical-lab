@@ -1,0 +1,8 @@
+# ansible-lint settings shared by CI, pre-commit, and `mise run lint:ansible`.
+# YAML layout rules come from .yamllint.yml.
+profile: production
+# Playbooks use only ansible.builtin; do not fetch collections from Galaxy.
+offline: true
+enable_list:
+  # Warn when a looped task passes a password without `no_log: true`.
+  - no-log-password

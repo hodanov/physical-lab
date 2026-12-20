@@ -30,7 +30,7 @@ python_version = "3.14"
 strict = true
 files = ["products"]
 explicit_package_bases = true
-mypy_path = "products/keyboard/tsugu-65/cad/source"
+mypy_path = "products/keyboard/tsugu-65/cad/source:products/iot/pi-monitoring/collector"
 
 [[tool.mypy.overrides]]
 module = ["FreeCAD", "Import"]
@@ -38,13 +38,19 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib"]
-testpaths = ["products/keyboard/tsugu-65/cad/source/tests"]
+pythonpath = ["products/iot/pi-monitoring/collector"]
+testpaths = [
+  "products/keyboard/tsugu-65/cad/source/tests",
+  "products/iot/pi-monitoring/collector/tests",
+  "products/iot/pi-monitoring/tests",
+]
 
 [tool.ruff]
 target-version = "py314"
 line-length = 100
 # FreeCAD runs drawing scripts with its bundled Python 3.11.
-per-file-target-version = { "products/*/*/drawings/*.py" = "py311" }
+# The Raspberry Pi runs the collector with Debian trixie's Python 3.13.
+per-file-target-version = { "products/*/*/drawings/*.py" = "py311", "products/iot/pi-monitoring/collector/*.py" = "py313" }
 
 [tool.ruff.lint]
 select = [
@@ -66,4 +72,4 @@ select = [
 "**/tests/**" = ["S101", "PLR2004"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["tsugu65"]
+known-first-party = ["rpi_vcgencmd", "tsugu65"]
