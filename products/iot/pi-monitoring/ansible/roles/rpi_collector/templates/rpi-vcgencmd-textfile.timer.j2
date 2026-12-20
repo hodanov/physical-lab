@@ -1,0 +1,11 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Collect Raspberry Pi firmware metrics every 15 seconds
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

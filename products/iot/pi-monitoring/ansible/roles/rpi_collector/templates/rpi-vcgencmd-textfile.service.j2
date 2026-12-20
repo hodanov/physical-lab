@@ -1,0 +1,15 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Write Raspberry Pi firmware metrics for node_exporter
+
+[Service]
+Type=oneshot
+User=prometheus
+Group=prometheus
+SupplementaryGroups=video
+ExecStart=/usr/local/libexec/pi-monitoring/rpi_vcgencmd.py --output-dir {{ textfile_directory }}
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths={{ textfile_directory }}

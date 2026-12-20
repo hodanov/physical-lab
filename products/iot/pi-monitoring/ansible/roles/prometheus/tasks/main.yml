@@ -1,0 +1,46 @@
+- name: Install Prometheus
+  ansible.builtin.apt:
+    name: prometheus
+    install_recommends: false
+
+- name: Create the configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/prometheus/pi-monitoring
+    - /etc/prometheus/pi-monitoring/rules
+    - /etc/systemd/system/prometheus.service.d
+
+- name: Install the alert rules
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/prometheus/rules/"
+    dest: /etc/prometheus/pi-monitoring/rules/
+    mode: "0644"
+  notify: Restart Prometheus
+
+- name: Install the scrape configuration
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/prometheus/prometheus.yml"
+    dest: /etc/prometheus/pi-monitoring/prometheus.yml
+    mode: "0644"
+  notify: Restart Prometheus
+
+- name: Validate the configuration before restarting
+  ansible.builtin.command: promtool check config /etc/prometheus/pi-monitoring/prometheus.yml
+  changed_when: false
+  check_mode: false
+
+- name: Configure Prometheus
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/prometheus.service.d/pi-monitoring.conf
+    mode: "0644"
+  notify: Restart Prometheus
+
+- name: Keep Prometheus running
+  ansible.builtin.systemd_service:
+    name: prometheus
+    enabled: true
+    state: started
