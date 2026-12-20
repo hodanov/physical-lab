@@ -1,0 +1,10 @@
+# Pi Monitoring のアーキテクチャ決定記録
+
+このディレクトリには、Pi Monitoring だけに適用する長期的な決定を置く。
+
+[リポジトリ全体の ADR 規約](../../../../../docs/adr/README.md) に従い、この
+ディレクトリでは `0001` から連番を振る。
+
+## ADR一覧
+
+- [ADR-0001: Prometheus と Grafana を Pi 上に直接入れ、Tailscale Serve で見る](0001-prometheus-grafana-on-device.md)

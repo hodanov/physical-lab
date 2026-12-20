@@ -1,0 +1,5 @@
+- name: Restart the collector timer
+  ansible.builtin.systemd_service:
+    name: rpi-vcgencmd-textfile.timer
+    state: restarted
+    daemon_reload: true

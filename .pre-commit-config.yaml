@@ -38,6 +38,12 @@ repos:
         entry: mise exec -- yamllint --strict
         language: system
         types: [yaml]
+      - id: ansible-lint
+        name: ansible-lint
+        entry: mise run lint:ansible
+        language: system
+        files: ^products/[^/]+/[^/]+/ansible/
+        pass_filenames: false
       - id: gofmt
         name: gofmt
         entry: mise exec -- gofmt -l -w

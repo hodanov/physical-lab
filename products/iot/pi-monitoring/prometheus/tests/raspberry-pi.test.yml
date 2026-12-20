@@ -1,0 +1,84 @@
+rule_files:
+  - ../rules/raspberry-pi.yml
+
+evaluation_interval: 15s
+
+tests:
+  # a short under-voltage blip fires for five minutes
+  - interval: 15s
+    input_series:
+      - series: 'rpi_throttled{condition="under_voltage", when="now", instance="127.0.0.1:9100", job="node"}'
+        values: "0 0 1 0x40"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RaspberryPiUnderVoltage
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              condition: under_voltage
+              when: now
+              instance: 127.0.0.1:9100
+              job: node
+            exp_annotations:
+              summary: 電圧低下が起きている
+              description: 直近5分以内にファームウェアが電圧低下を検知した。電源アダプターとケーブルを確認する。
+      - eval_time: 6m
+        alertname: RaspberryPiUnderVoltage
+        exp_alerts: []
+
+  # the SoC must stay above 70 degrees for five minutes
+  - interval: 1m
+    input_series:
+      - series: 'node_thermal_zone_temp{type="cpu-thermal", zone="0", instance="127.0.0.1:9100", job="node"}'
+        values: "65 72x10"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: RaspberryPiSocHot
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: RaspberryPiSocHot
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: 127.0.0.1:9100
+              job: node
+            exp_annotations:
+              summary: SoCの温度が高い
+              description: SoCが5分以上70℃を超えている。置き場所や放熱を確認する。
+
+  # the collector is stale when its timestamp stops moving
+  - interval: 15s
+    input_series:
+      - series: 'rpi_vcgencmd_last_success_timestamp_seconds{instance="127.0.0.1:9100", job="node"}'
+        values: "0+15x8 120x20"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: RaspberryPiCollectorStale
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: RaspberryPiCollectorStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: 127.0.0.1:9100
+              job: node
+            exp_annotations:
+              summary: 電源と温度の収集が止まっている
+              description: rpi-vcgencmd-textfile が2分以上メトリクスを更新していない。
+
+  # a target that stops answering is reported
+  - interval: 15s
+    input_series:
+      - series: 'up{instance="127.0.0.1:3000", job="grafana"}'
+        values: "1 1 0x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ScrapeTargetDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: 127.0.0.1:3000
+              job: grafana
+            exp_annotations:
+              summary: 監視対象に届かない
+              description: Prometheus が2分以上この対象を取得できていない。
