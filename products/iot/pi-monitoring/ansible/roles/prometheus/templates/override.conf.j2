@@ -1,0 +1,9 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Service]
+ExecStart=
+ExecStart=/usr/bin/prometheus \
+  --config.file=/etc/prometheus/pi-monitoring/prometheus.yml \
+  --storage.tsdb.path=/var/lib/prometheus/metrics2 \
+  --storage.tsdb.retention.time={{ prometheus_retention_time }} \
+  --storage.tsdb.retention.size={{ prometheus_retention_size }} \
+  --web.listen-address=127.0.0.1:9090

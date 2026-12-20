@@ -1,0 +1,12 @@
+pi_monitoring_root: "{{ playbook_dir }}/.."
+
+prometheus_retention_time: 30d
+prometheus_retention_size: 2GB
+
+textfile_directory: /var/lib/prometheus/node-exporter
+
+# Root-only systemd environment file with the first admin password. Grafana uses it
+# only when it creates its database; read it with `sudo cat`, then change the password.
+grafana_admin_password_file: /etc/grafana/initial-admin-password.env
+
+grafana_unattended_upgrades: true

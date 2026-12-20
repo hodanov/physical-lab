@@ -1,0 +1,121 @@
+groups:
+  - name: raspberry-pi
+    rules:
+      - alert: RaspberryPiUnderVoltage
+        expr: max_over_time(rpi_throttled{condition="under_voltage", when="now"}[5m]) == 1
+        labels:
+          severity: critical
+        annotations:
+          summary: 電圧低下が起きている
+          description: 直近5分以内にファームウェアが電圧低下を検知した。電源アダプターとケーブルを確認する。
+
+      - alert: RaspberryPiUnderVoltageSinceBoot
+        expr: rpi_throttled{condition="under_voltage", when="since_boot"} == 1
+        labels:
+          severity: warning
+        annotations:
+          summary: 起動後に電圧低下があった
+          description: 前回の起動から1回以上電圧低下が起きている。電源を替えたら再起動すると消える。
+
+      - alert: RaspberryPiThrottled
+        expr: max by (instance, job) (rpi_throttled{condition=~"throttled|arm_frequency_capped", when="now"}) == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: CPUが制限されている
+          description: ファームウェアがCPUのクロックを5分以上落としている。温度か電源を確認する。
+
+      - alert: RaspberryPiSocHot
+        expr: max by (instance, job) (node_thermal_zone_temp) > 70
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: SoCの温度が高い
+          description: SoCが5分以上70℃を超えている。置き場所や放熱を確認する。
+
+      - alert: RaspberryPiSocCritical
+        expr: max by (instance, job) (node_thermal_zone_temp) > 80
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: SoCの温度が危険域
+          description: SoCが80℃を超えていて、ファームウェアが強く制限をかける温度に近い。
+
+      - alert: RaspberryPiCollectorStale
+        expr: time() - rpi_vcgencmd_last_success_timestamp_seconds > 120
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 電源と温度の収集が止まっている
+          description: rpi-vcgencmd-textfile が2分以上メトリクスを更新していない。
+
+      - alert: RaspberryPiCollectorMissing
+        expr: absent(rpi_vcgencmd_last_success_timestamp_seconds)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 電源と温度のメトリクスがない
+          description: node_exporter の textfile ディレクトリに収集結果のファイルがない。
+
+  - name: host
+    rules:
+      - alert: HostMemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 空きメモリが少ない
+          description: 使えるメモリが10分以上10%を切っている。
+
+      - alert: HostRootFilesystemFull
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: microSDの空きが少ない
+          description: ルートファイルシステムの空きが15%を切っている。
+
+      - alert: HostRootFilesystemReadOnly
+        expr: node_filesystem_readonly{mountpoint="/"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: microSDが読み取り専用になった
+          description: ルートファイルシステムが読み取り専用で、microSDの故障の可能性がある。
+
+      - alert: HostSystemdServiceFailed
+        expr: node_systemd_unit_state{state="failed"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 失敗したサービスがある
+          description: systemd のサービスが failed のまま5分たっている。
+
+      - alert: HostClockNotSynchronised
+        expr: node_timex_sync_status == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 時刻が同期していない
+          description: Raspberry Pi は時計用の電池がないので、NTP の同期が止まると時刻がずれる。
+
+  - name: monitoring
+    rules:
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 監視対象に届かない
+          description: Prometheus が2分以上この対象を取得できていない。
