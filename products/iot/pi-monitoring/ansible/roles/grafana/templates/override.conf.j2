@@ -5,7 +5,7 @@
 EnvironmentFile=-{{ grafana_admin_password_file }}
 Environment=GF_SERVER_HTTP_ADDR=127.0.0.1
 Environment=GF_SERVER_HTTP_PORT=3000
-Environment=GF_SERVER_ROOT_URL=https://{{ pi_monitoring_hostname }}/
+Environment=GF_SERVER_ROOT_URL=https://{{ tailscale_hostname }}/
 Environment=GF_SECURITY_COOKIE_SECURE=true
 Environment=GF_SECURITY_COOKIE_SAMESITE=strict
 Environment=GF_SECURITY_DISABLE_GRAVATAR=true

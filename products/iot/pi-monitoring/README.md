@@ -71,10 +71,10 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 
 ### 事前に一度だけ
 
-1. Tailscale の管理画面の DNS ページで、MagicDNS と HTTPS Certificates を
+1. Mac から `ssh my-rpi` で Pi に入れること。
+2. Mac に uv があること（Ansible は `uvx` で一時的に動かす）。
+3. Tailscale の管理画面の DNS ページで、MagicDNS と HTTPS Certificates を
    有効にする（`tailscale serve` の HTTPS に必要）。
-2. Mac から `ssh my-rpi` で入れて、Pi 側で `tailscale status` が接続済みなこと。
-3. Mac に uv があること（Ansible は `uvx` で一時的に動かす）。
 
 ### 実行
 
@@ -85,9 +85,24 @@ cd products/iot/pi-monitoring/ansible
 uvx --from ansible-core ansible-playbook site.yml --ask-become-pass
 ```
 
-`BECOME password` には Pi の sudo パスワードを入れる。最後に表示される
-`https://my-rpi.<tailnet名>.ts.net/` を、Tailscale につないだ Mac やスマホで開く。
-同じコマンドは何度流しても同じ状態になる（設定を変えたときもこれで反映する）。
+`BECOME password` には Pi の sudo パスワードを入れる。
+
+Pi に Tailscale がなければ、プレイブックが Tailscale 公式の APT リポジトリから
+入れる（以後は unattended-upgrades で更新される）。Tailscale へのログインだけは
+手作業なので、初回はログインしていないと言って止まる。そのときは Pi で次を実行し、
+表示された URL を開いて Mac と同じ Tailscale アカウントでログインしてから、
+同じプレイブックをもう一度流す。
+
+```sh
+ssh my-rpi
+sudo tailscale up
+```
+
+tailnet の HTTPS Certificates がオフのときも、その旨を出して止まる。
+
+最後に表示される `https://my-rpi.<tailnet名>.ts.net/` を、Tailscale につないだ
+Mac やスマホで開く。同じコマンドは何度流しても同じ状態になる（設定を変えたときも
+これで反映する）。
 
 ### 初回のサインイン
 
