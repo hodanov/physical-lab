@@ -40,9 +40,9 @@ Each product should keep:
 ## Toolchain and CI
 
 - `mise.toml` pins every non-Python tool (uv, actionlint, zizmor, gitleaks, Go,
-  golangci-lint, govulncheck, hadolint); `mise.lock` holds their checksums. Run
-  `mise install` once. To add or change a tool, edit `mise.toml` and run
-  `mise lock` (see `docs/adr/0006-*`).
+  golangci-lint, govulncheck, hadolint, Node.js, prettier, yamllint);
+  `mise.lock` holds their checksums. Run `mise install` once. To add or change
+  a tool, edit `mise.toml` and run `mise lock` (see `docs/adr/0006-*`).
 - Keep GitHub Actions workflows hardened: pin actions by full commit SHA with a
   version comment, set least-privilege `permissions`, use
   `persist-credentials: false` on checkout, and pass `${{ }}` values to `run:`
@@ -53,6 +53,9 @@ Each product should keep:
   `mise run go:test`, and `mise run go:vuln` cover every tracked `go.mod`.
   Shared golangci-lint settings are in `.golangci.yml`.
 - Lint Dockerfiles with `mise run lint:docker`.
+- YAML, JSON, and Markdown are formatted with prettier (`mise run fmt`) and
+  checked in CI with `mise run lint:format` and `mise run lint:yaml`
+  (yamllint, settings in `.yamllint.yml`).
 
 ## Python tooling
 

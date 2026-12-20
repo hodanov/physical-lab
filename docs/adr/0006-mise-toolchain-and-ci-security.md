@@ -16,7 +16,8 @@ air-monitor（PR #42）のように Go で書くプロダクトが入り、今�
 ## 決定
 
 - リポジトリ直下の `mise.toml` を、Python 以外のツール（uv、actionlint、zizmor、
-  gitleaks、Go、golangci-lint、govulncheck、hadolint）のバージョンの正本にする。
+  gitleaks、Go、golangci-lint、govulncheck、hadolint、Node.js、prettier、
+  yamllint）のバージョンの正本にする。
   `mise.lock` にプラットフォームごとのチェックサムを記録し、
   `minimum_release_age = "14d"` で公開から14日未満のリリースを使わない。
 - Python の処理系と依存は引き続き uv が管理する（`.python-version`、
@@ -30,6 +31,9 @@ air-monitor（PR #42）のように Go で書くプロダクトが入り、今�
     golangci-lint（gosec を含む）、`go test -race`、govulncheck を実行する。
     govulncheck は週1回の定期実行もする。
   - Docker: Dockerfile を変えた PR だけで hadolint を実行する。
+  - Format: 全 PR で YAML、JSON、Markdown を prettier で、YAML を yamllint で
+    確認する。yamllint は prettier と重ならない規則（重複キーなど）を中心に、
+    `.yamllint.yml` で緩めて使う。
 - ワークフローは、アクションを SHA で固定し、`permissions` を最小にし、
   checkout では `persist-credentials: false` を使う。
 - 依存の更新は Dependabot（GitHub Actions、uv、`products/` 配下の gomod、
@@ -46,6 +50,10 @@ air-monitor（PR #42）のように Go で書くプロダクトが入り、今�
 - mise で Python も管理する: uv と二重管理になるので、Python は uv に任せる。
 - Renovate で `mise.toml` を更新する: mise に対応しているが、別の App と設定が
   増える。my-pde と同じ定期ワークフローに揃える。
+- yamllint を uv の dev 依存に入れる: Dependabot で更新できるが、Python 以外の
+  ツールを `pyproject.toml` に混ぜることになる。mise に揃える。
+- ansible-lint を今入れる: ansible-core ごと入るので重い。Ansible を使う
+  プロダクトが入ってから、その変更時だけ実行する形で追加する。
 - イメージの脆弱性スキャン（Trivy など）を今入れる: CI でイメージをまだビルド
   しないので見送る。イメージをビルドまたは配布するプロダクトが出たときに追加する。
 

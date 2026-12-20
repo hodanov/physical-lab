@@ -81,7 +81,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
-          git add mise.toml mise.lock
+          git add mise.toml mise.lock .mise
           git commit -m "chore: bump tool versions" -m "$(git diff --cached -U0 mise.toml | grep '^[-+][a-z"]' || true)"
           git push --force origin "$BRANCH"
           if [[ "$(gh pr view "$BRANCH" --json state --jq .state 2>/dev/null)" == "OPEN" ]]; then

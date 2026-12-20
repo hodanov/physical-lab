@@ -28,6 +28,16 @@ repos:
         entry: mise exec -- zizmor --min-severity low
         language: system
         files: ^\.github/(workflows/.*\.ya?ml|actions/.*/action\.ya?ml|dependabot\.ya?ml)$
+      - id: prettier
+        name: prettier
+        entry: mise exec -- prettier --write --ignore-unknown
+        language: system
+        types_or: [yaml, json, markdown]
+      - id: yamllint
+        name: yamllint
+        entry: mise exec -- yamllint --strict
+        language: system
+        types: [yaml]
       - id: gofmt
         name: gofmt
         entry: mise exec -- gofmt -l -w

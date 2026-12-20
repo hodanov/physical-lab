@@ -17,6 +17,10 @@ golangci-lint = "2.15.0"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
 # Docker (Dockerfile / *.dockerfile)
 hadolint = "2.15.1"
+# Formatting and lint for YAML / JSON / Markdown
+node = "26.14.0"
+"npm:prettier" = "3.8.1"
+"pipx:yamllint" = "1.37.1"
 
 [settings]
 lockfile = true
@@ -118,8 +122,29 @@ fi
 hadolint $files
 '''
 
+# ---- YAML / JSON / Markdown ----
+
+[tasks."lint:format"]
+description = "Check YAML, JSON, and Markdown formatting with prettier"
+run = "prettier --check ."
+
+[tasks."fmt"]
+description = "Format YAML, JSON, and Markdown with prettier"
+run = "prettier --write ."
+
+[tasks."lint:yaml"]
+description = "Lint YAML with yamllint (.yamllint.yml)"
+run = "yamllint --strict ."
+
 # ---- Aggregate ----
 
 [tasks.lint]
 description = "Run the repo-wide linters and scanners (CI parity, without Go/Docker)"
-depends = ["py:lint", "lint:actions", "lint:zizmor", "lint:secrets"]
+depends = [
+  "py:lint",
+  "lint:actions",
+  "lint:zizmor",
+  "lint:secrets",
+  "lint:format",
+  "lint:yaml",
+]

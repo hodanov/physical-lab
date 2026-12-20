@@ -1,0 +1,21 @@
+# yamllint settings shared by CI, pre-commit, and `mise run lint:yaml`.
+# Layout (indentation, spacing, quotes) is prettier's job; yamllint catches
+# what prettier does not, such as duplicate keys and truthy typos.
+extends: default
+
+ignore: |
+  .venv/
+  .mise/
+  node_modules/
+
+rules:
+  # Ansible, Prometheus, and GitHub Actions files rarely start with `---`.
+  document-start: disable
+  line-length:
+    max: 120
+  # GitHub Actions uses `on:` as a key.
+  truthy:
+    check-keys: false
+  # prettier puts one space before an inline comment.
+  comments:
+    min-spaces-from-content: 1
