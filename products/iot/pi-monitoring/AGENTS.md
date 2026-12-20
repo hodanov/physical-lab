@@ -19,8 +19,9 @@ voltage). The dashboard is reached in a browser over Tailscale only.
 
 - Everything listens on `127.0.0.1`. Grafana is published to the tailnet with
   `tailscale serve` (HTTPS); never open router ports or use Tailscale Funnel.
-- Grafana signs people in from Tailscale's identity headers; keep the login
-  form and basic auth off.
+- Grafana keeps its own password login on top of Tailscale. Do not trust
+  identity headers (auth proxy): anything on the Pi can reach `127.0.0.1:3000`
+  and set them. Keep basic auth and sign-up off.
 - Use Debian's `prometheus` and `prometheus-node-exporter` packages so
   unattended-upgrades keeps them patched. Configure them with systemd drop-ins,
   not by editing their conffiles.

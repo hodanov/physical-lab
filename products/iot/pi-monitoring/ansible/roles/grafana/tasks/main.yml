@@ -58,6 +58,14 @@
     group: grafana
     mode: "0644"
 
+- name: Create the initial admin password
+  ansible.builtin.shell:
+    cmd: >-
+      umask 077 &&
+      python3 -c 'import secrets; print("GF_SECURITY_ADMIN_PASSWORD=" + secrets.token_urlsafe(24))'
+      > {{ grafana_admin_password_file }}
+    creates: "{{ grafana_admin_password_file }}"
+
 - name: Configure Grafana
   ansible.builtin.template:
     src: override.conf.j2

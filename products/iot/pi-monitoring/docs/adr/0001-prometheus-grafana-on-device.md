@@ -23,8 +23,9 @@ Tailscale でだけ入る。後で Air Monitor など、この Pi で動くプ�
   `vcgencmd` を 15 秒ごとに読む小さな Python スクリプトが node_exporter の
   textfile collector に書く。SoC 温度とクロックは node_exporter の標準の値を使う。
 - 3 つとも `127.0.0.1` だけで待ち受ける。Grafana は `tailscale serve` で
-  tailnet 内にだけ HTTPS で公開し、Tailscale が付ける本人確認ヘッダー
-  （`Tailscale-User-Login`）で Grafana にサインインさせる。パスワードは使わない。
+  tailnet 内にだけ HTTPS で公開し、そのうえで Grafana 自身のパスワードでも
+  サインインさせる（入口の絞り込みと本人確認の 2 重）。初回の管理者パスワードは
+  導入時に Pi 上で乱数から作り、root だけが読める systemd の環境ファイルに置く。
 - 保存期間は 30 日、上限 2GB。設定・ルール・ダッシュボードはすべてコードで管理し、
   Ansible のプレイブックで Mac から入れる。
 - アラートは Prometheus のルールとして定義し、Grafana と Prometheus の画面で見る。
@@ -45,6 +46,16 @@ Tailscale でだけ入る。後で Air Monitor など、この Pi で動くプ�
 - Prometheus・Grafana を Mac など別のマシンに置く: Pi は軽くなるが、常時起動の
   マシンがもう 1 台要る。
 
+- Tailscale が付ける本人確認ヘッダー（`Tailscale-User-Login`）で Grafana に
+  サインインさせる（auth proxy）: パスワードなしで入れて便利だが、Grafana は
+  `127.0.0.1` から来たヘッダーを信じるしかなく、Pi 上のほかのプログラムや、
+  そのプログラムを踏み台にした攻撃でも管理者になりすませる。PR のセキュリティ
+  スキャンで指摘を受けて採らなかった。
+- auth proxy のまま、nftables で `127.0.0.1:3000` への接続を tailscaled と
+  Prometheus だけに絞る: パスワードなしを保てるが、「ヘッダーを信じてよいのは
+  Tailscale だけ」という前提をファイアウォールで守り続けることになり、設定を
+  変えたときに気づかず穴が戻りやすい。
+
 ## 影響
 
 - 常駐メモリはおおむね Prometheus 100〜150MB、Grafana 100〜200MB、node_exporter
@@ -53,8 +64,8 @@ Tailscale でだけ入る。後で Air Monitor など、この Pi で動くプ�
 - Prometheus は microSD に少しずつ書き続ける。15 秒間隔・数百系列の規模なので
   影響は小さい見込みだが、microSD の読み書きもダッシュボードで見る。
 - tailnet で HTTPS 証明書を有効にする必要がある（Tailscale の管理画面）。
-- Grafana の管理者は初回起動時の Tailscale ログイン名で決まる。後から変えるには
-  Grafana のデータベースを作り直す（設定とダッシュボードはコードから戻る）。
+- 初回は Pi で初期パスワードを読んでサインインし、自分のパスワードに変える
+  手間がある。ブラウザに覚えさせれば、その後は入力しなくてよい。
 - Air Monitor が `/metrics` を出すようになったら、`prometheus/prometheus.yml` に
   ジョブを足すだけで同じダッシュボード基盤に載る。
 

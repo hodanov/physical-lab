@@ -1,21 +1,16 @@
 # Managed by physical-lab products/iot/pi-monitoring/ansible.
-# Tailscale Serve terminates HTTPS and adds the caller's identity headers, so Grafana only
-# listens on loopback and signs people in by their Tailscale login.
+# Tailscale Serve terminates HTTPS; Grafana still asks for its own password, so a
+# local process that reaches 127.0.0.1:3000 cannot sign in on its own.
 [Service]
+EnvironmentFile=-{{ grafana_admin_password_file }}
 Environment=GF_SERVER_HTTP_ADDR=127.0.0.1
 Environment=GF_SERVER_HTTP_PORT=3000
 Environment=GF_SERVER_ROOT_URL=https://{{ pi_monitoring_hostname }}/
-Environment=GF_SECURITY_ADMIN_USER={{ grafana_admin_login_effective }}
-Environment=GF_AUTH_PROXY_ENABLED=true
-Environment=GF_AUTH_PROXY_HEADER_NAME=Tailscale-User-Login
-Environment=GF_AUTH_PROXY_HEADER_PROPERTY=username
-Environment=GF_AUTH_PROXY_HEADERS=Name:Tailscale-User-Name
-Environment=GF_AUTH_PROXY_AUTO_SIGN_UP=true
-Environment=GF_AUTH_PROXY_WHITELIST=127.0.0.1,::1
-Environment=GF_AUTH_DISABLE_LOGIN_FORM=true
+Environment=GF_SECURITY_COOKIE_SECURE=true
+Environment=GF_SECURITY_COOKIE_SAMESITE=strict
+Environment=GF_SECURITY_DISABLE_GRAVATAR=true
 Environment=GF_AUTH_BASIC_ENABLED=false
 Environment=GF_USERS_ALLOW_SIGN_UP=false
-Environment=GF_USERS_AUTO_ASSIGN_ORG_ROLE=Viewer
 Environment=GF_USERS_DEFAULT_THEME=dark
 Environment=GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/pi-monitoring/raspberry-pi.json
 Environment=GF_ANALYTICS_REPORTING_ENABLED=false

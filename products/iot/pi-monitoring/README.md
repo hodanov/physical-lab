@@ -32,8 +32,9 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 
 - どのサービスも `127.0.0.1` でしか待ち受けない。外からは Tailscale 経由の
   HTTPS だけで、ルーターのポートは開けない。
-- Grafana には Tailscale のアカウントでそのまま入れる（パスワードなし）。
-  Pi の持ち主の Tailscale アカウントが管理者、ほかの tailnet メンバーは閲覧のみ。
+- 鍵は 2 重。Tailscale で入口を tailnet に絞ったうえで、Grafana 自身のパスワードでも
+  サインインする。Pi 上のほかのプログラムが `127.0.0.1:3000` に届いても、パスワードが
+  なければ入れない。
 - 決定の理由は [ADR-0001](docs/adr/0001-prometheus-grafana-on-device.md)。
 
 ## ダッシュボード
@@ -88,6 +89,15 @@ uvx --from ansible-core ansible-playbook site.yml --ask-become-pass
 `https://my-rpi.<tailnet名>.ts.net/` を、Tailscale につないだ Mac やスマホで開く。
 同じコマンドは何度流しても同じ状態になる（設定を変えたときもこれで反映する）。
 
+### 初回のサインイン
+
+1. Pi で `sudo cat /etc/grafana/initial-admin-password.env` を実行し、`GF_SECURITY_ADMIN_PASSWORD=` のうしろの文字列を控える。
+2. ブラウザで、ユーザー名 `admin` とそのパスワードでサインインする。
+3. 右上のプロフィール → Change password で自分のパスワードに変え、ブラウザか
+   パスワードマネージャーに保存する。
+4. Pi で `sudo rm /etc/grafana/initial-admin-password.env` を実行して消す
+   （次にプレイブックを流すと新しいファイルが置かれるが、Grafana はデータベースを作るときにしか使わないので影響しない）。
+
 ### 動作確認（Pi 上）
 
 ```sh
@@ -99,10 +109,9 @@ tailscale serve status
 ## 運用メモ
 
 - 保存期間は 30 日、上限 2GB（`ansible/group_vars/pi_monitoring.yml`）。
-- 管理者になる Tailscale アカウントを指定したいときは、同じファイルの
-  `grafana_admin_login` に設定してから初回導入する。導入後に変えるときは
-  `sudo systemctl stop grafana-server && sudo rm /var/lib/grafana/grafana.db` の
-  あとにプレイブックを流し直す（ダッシュボードとデータソースはコードから戻る）。
+- 管理者のパスワードを忘れたら、Pi で
+  `sudo grafana cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini admin reset-admin-password <新しいパスワード>`
+  を実行する。
 - 外す: `sudo tailscale serve reset` のあと
   `sudo apt purge grafana prometheus prometheus-node-exporter`、
   `/etc/systemd/system/rpi-vcgencmd-textfile.*` と各 `.service.d/pi-monitoring.conf` を削除。
