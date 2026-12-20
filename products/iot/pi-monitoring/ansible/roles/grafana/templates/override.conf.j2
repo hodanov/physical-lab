@@ -1,0 +1,19 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+# Tailscale Serve terminates HTTPS; Grafana still asks for its own password, so a
+# local process that reaches 127.0.0.1:3000 cannot sign in on its own.
+[Service]
+EnvironmentFile=-{{ grafana_admin_password_file }}
+Environment=GF_SERVER_HTTP_ADDR=127.0.0.1
+Environment=GF_SERVER_HTTP_PORT=3000
+Environment=GF_SERVER_ROOT_URL=https://{{ tailscale_hostname }}/
+Environment=GF_SECURITY_COOKIE_SECURE=true
+Environment=GF_SECURITY_COOKIE_SAMESITE=strict
+Environment=GF_SECURITY_DISABLE_GRAVATAR=true
+Environment=GF_AUTH_BASIC_ENABLED=false
+Environment=GF_USERS_ALLOW_SIGN_UP=false
+Environment=GF_USERS_DEFAULT_THEME=dark
+Environment=GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/pi-monitoring/raspberry-pi.json
+Environment=GF_ANALYTICS_REPORTING_ENABLED=false
+Environment=GF_ANALYTICS_CHECK_FOR_UPDATES=false
+Environment=GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false
+Environment=GF_NEWS_NEWS_FEED_ENABLED=false

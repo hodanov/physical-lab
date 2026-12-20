@@ -40,7 +40,8 @@ Each product should keep:
 ## Toolchain and CI
 
 - `mise.toml` pins every non-Python tool (uv, actionlint, zizmor, gitleaks, Go,
-  golangci-lint, govulncheck, hadolint, Node.js, prettier, yamllint);
+  golangci-lint, govulncheck, hadolint, Node.js, prettier, yamllint,
+  ansible-lint);
   `mise.lock` holds their checksums. Run `mise install` once. To add or change
   a tool, edit `mise.toml` and run `mise lock` (see `docs/adr/0006-*`).
 - Keep GitHub Actions workflows hardened: pin actions by full commit SHA with a
@@ -56,6 +57,9 @@ Each product should keep:
 - YAML, JSON, and Markdown are formatted with prettier (`mise run fmt`) and
   checked in CI with `mise run lint:format` and `mise run lint:yaml`
   (yamllint, settings in `.yamllint.yml`).
+- Ansible lives in `products/<category>/<product>/ansible/`. Lint it with
+  `mise run lint:ansible` (ansible-lint, `production` profile, settings in
+  `.ansible-lint`); CI runs it when Ansible files change.
 
 ## Python tooling
 
