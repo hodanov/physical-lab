@@ -1,15 +1,15 @@
-name: pi-monitoring
+name: Pi monitoring
 
 on:
   push:
     branches: [main]
     paths:
       - "products/iot/pi-monitoring/**"
-      - ".github/workflows/pi-monitoring.yml"
+      - ".github/workflows/ci-pi-monitoring.yml"
   pull_request:
     paths:
       - "products/iot/pi-monitoring/**"
-      - ".github/workflows/pi-monitoring.yml"
+      - ".github/workflows/ci-pi-monitoring.yml"
 
 permissions:
   contents: read
@@ -21,6 +21,7 @@ concurrency:
 jobs:
   prometheus:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: products/iot/pi-monitoring/prometheus
@@ -35,6 +36,7 @@ jobs:
 
   ansible:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: products/iot/pi-monitoring/ansible
@@ -42,7 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: ./.github/actions/setup-mise
         with:
-          enable-cache: false
+          tools: uv
       - run: uvx --from ansible-lint==26.11.1 --with ansible-core==2.22.1 ansible-lint --offline site.yml

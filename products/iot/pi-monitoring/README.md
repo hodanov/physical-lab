@@ -51,19 +51,19 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 
 ## アラート
 
-| アラート | 条件 | 重要度 |
-|---|---|---|
-| RaspberryPiUnderVoltage | 直近 5 分に電圧低下があった | critical |
-| RaspberryPiUnderVoltageSinceBoot | 起動後に 1 回でも電圧低下があった | warning |
-| RaspberryPiThrottled | CPU の制限が 5 分続いた | warning |
-| RaspberryPiSocHot / SocCritical | SoC が 70℃ 超を 5 分 / 80℃ 超を 1 分 | warning / critical |
-| RaspberryPiCollectorStale / Missing | 電源・温度の収集が止まった | warning |
-| HostMemoryLow | 使えるメモリ 10% 未満が 10 分 | warning |
-| HostRootFilesystemFull | microSD の空き 15% 未満 | warning |
-| HostRootFilesystemReadOnly | microSD が読み取り専用になった | critical |
-| HostSystemdServiceFailed | failed のサービスが 5 分 | warning |
-| HostClockNotSynchronised | 時刻同期が 15 分止まった | warning |
-| ScrapeTargetDown | 監視対象に 2 分届かない | critical |
+| アラート                            | 条件                                 | 重要度             |
+| ----------------------------------- | ------------------------------------ | ------------------ |
+| RaspberryPiUnderVoltage             | 直近 5 分に電圧低下があった          | critical           |
+| RaspberryPiUnderVoltageSinceBoot    | 起動後に 1 回でも電圧低下があった    | warning            |
+| RaspberryPiThrottled                | CPU の制限が 5 分続いた              | warning            |
+| RaspberryPiSocHot / SocCritical     | SoC が 70℃ 超を 5 分 / 80℃ 超を 1 分 | warning / critical |
+| RaspberryPiCollectorStale / Missing | 電源・温度の収集が止まった           | warning            |
+| HostMemoryLow                       | 使えるメモリ 10% 未満が 10 分        | warning            |
+| HostRootFilesystemFull              | microSD の空き 15% 未満              | warning            |
+| HostRootFilesystemReadOnly          | microSD が読み取り専用になった       | critical           |
+| HostSystemdServiceFailed            | failed のサービスが 5 分             | warning            |
+| HostClockNotSynchronised            | 時刻同期が 15 分止まった             | warning            |
+| ScrapeTargetDown                    | 監視対象に 2 分届かない              | critical           |
 
 電源を交換したら Pi を再起動すると、起動後の電圧低下のアラートが消える。
 
@@ -127,4 +127,4 @@ tailscale serve status
 - 収集スクリプトのテスト、ダッシュボードとルールの整合チェックは pytest
   （リポジトリの CI の `test` ジョブ）で走る。
 - `promtool check config`・`promtool test rules`・`ansible-lint` は
-  `.github/workflows/pi-monitoring.yml` で走る。
+  `.github/workflows/ci-pi-monitoring.yml` で走る。
