@@ -21,6 +21,8 @@ hadolint = "2.15.1"
 node = "26.14.0"
 "npm:prettier" = "3.8.1"
 "pipx:yamllint" = "1.37.1"
+# Ansible (products/**/ansible/); ansible-core comes locked with it
+"pipx:ansible-lint" = "26.11.1"
 
 [settings]
 lockfile = true
@@ -135,6 +137,26 @@ run = "prettier --write ."
 [tasks."lint:yaml"]
 description = "Lint YAML with yamllint (.yamllint.yml)"
 run = "yamllint --strict ."
+
+# ---- Ansible: every products/<category>/<product>/ansible directory ----
+
+[tasks."lint:ansible"]
+description = "Run ansible-lint (production profile, .ansible-lint) on every Ansible directory"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+dirs=$(git ls-files 'products/*/*/ansible/*' | sed -E 's|^(products/[^/]+/[^/]+/ansible)/.*|\1|' | sort -u)
+if [ -z "$dirs" ]; then
+  echo "No Ansible directories found."
+  exit 0
+fi
+status=0
+for dir in $dirs; do
+  echo "== $dir"
+  (cd "$dir" && ansible-lint) || status=1
+done
+exit "$status"
+'''
 
 # ---- Aggregate ----
 
