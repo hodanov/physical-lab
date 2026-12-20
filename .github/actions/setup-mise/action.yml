@@ -1,0 +1,27 @@
+name: Setup mise
+description: Install a mise release older than the cooldown and the tools locked in mise.lock
+
+inputs:
+  tools:
+    description: >-
+      Space-separated tools from mise.toml to install (e.g. "uv"). Empty installs
+      every tool, so jobs that need only one tool should name it.
+    required: false
+    default: ""
+  locked:
+    description: >-
+      "true" fails the install when mise.lock lacks a tool's pinned URL and
+      checksum, so a mise.toml edit without `mise lock` cannot pass CI.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      with:
+        minimum_release_age: 14d
+        install_args: ${{ inputs.tools }}
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        MISE_LOCKED: ${{ inputs.locked == 'true' && '1' || '0' }}

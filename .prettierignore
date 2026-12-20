@@ -1,0 +1,5 @@
+# Lock files and generated output are not hand-edited.
+uv.lock
+mise.lock
+products/*/*/cad/export/
+.mise/
