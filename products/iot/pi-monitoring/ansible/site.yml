@@ -10,6 +10,13 @@
           - ansible_facts.distribution_release == "trixie"
         fail_msg: This playbook targets Raspberry Pi OS based on Debian trixie.
 
+    - name: Install the helper that APT repository roles need
+      ansible.builtin.apt:
+        name: python3-debian
+        install_recommends: false
+        update_cache: true
+        cache_valid_time: 3600
+
   roles:
     - tailscale
     - node_exporter
