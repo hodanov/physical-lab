@@ -1,0 +1,45 @@
+name: Ansible
+
+# Runs only when Ansible files or their tooling change. The mise task lints
+# every products/<category>/<product>/ansible directory.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "products/*/*/ansible/**"
+      - .ansible-lint
+      - .yamllint.yml
+      - mise.toml
+      - mise.lock
+      - .mise/locks/pipx-ansible-lint/**
+      - .github/workflows/ci-ansible.yml
+  pull_request:
+    paths:
+      - "products/*/*/ansible/**"
+      - .ansible-lint
+      - .yamllint.yml
+      - mise.toml
+      - mise.lock
+      - .mise/locks/pipx-ansible-lint/**
+      - .github/workflows/ci-ansible.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ansible-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mise
+        with:
+          tools: uv pipx:ansible-lint
+      - name: ansible-lint (production profile)
+        run: mise run lint:ansible
