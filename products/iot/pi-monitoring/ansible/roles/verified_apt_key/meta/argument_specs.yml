@@ -1,0 +1,28 @@
+argument_specs:
+  main:
+    short_description: Download an APT signing key and trust it only if its fingerprint is pinned
+    description:
+      - Downloads an ASCII-armored OpenPGP key, lists its primary key fingerprints
+        with gpg, and fails unless they are exactly the pinned set.
+      - Only a key that passed the check is written to the keyring directory, so a
+        swapped key on the vendor's server is never trusted.
+    options:
+      verified_apt_key_name:
+        type: str
+        required: true
+        description: Base name of the keyring file (`<name>.asc`).
+      verified_apt_key_url:
+        type: str
+        required: true
+        description: HTTPS URL of the ASCII-armored key.
+      verified_apt_key_fingerprints:
+        type: list
+        elements: str
+        required: true
+        description:
+          - Full 40-hex-digit fingerprints of every primary key the file may hold.
+          - List two only while a vendor rotates keys and ships both.
+      verified_apt_key_dir:
+        type: str
+        default: /etc/apt/keyrings
+        description: Directory the checked key is installed to.

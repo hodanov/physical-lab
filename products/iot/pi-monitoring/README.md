@@ -88,8 +88,9 @@ uvx --from ansible-core ansible-playbook site.yml --ask-become-pass
 `BECOME password` には Pi の sudo パスワードを入れる。
 
 Pi に Tailscale がなければ、プレイブックが Tailscale 公式の APT リポジトリから
-入れる（以後は unattended-upgrades で更新される）。Tailscale へのログインだけは
-手作業なので、初回はログインしていないと言って止まる。そのときは Pi で次を実行し、
+入れる（以後は unattended-upgrades で更新される）。署名鍵は指紋を確かめてから
+使う（下の「署名鍵の指紋」）。Tailscale へのログインだけは手作業なので、初回は
+ログインしていないと言って止まる。そのときは Pi で次を実行し、
 表示された URL を開いて Mac と同じ Tailscale アカウントでログインしてから、
 同じプレイブックをもう一度流す。
 
@@ -130,6 +131,32 @@ tailscale serve status
 - 外す: `sudo tailscale serve reset` のあと
   `sudo apt purge grafana prometheus prometheus-node-exporter`、
   `/etc/systemd/system/rpi-vcgencmd-textfile.*` と各 `.service.d/pi-monitoring.conf` を削除。
+
+## 署名鍵の指紋
+
+Grafana と Tailscale の APT リポジトリの署名鍵は、プレイブックを流すたびに
+Pi が配布元から取り直し、`gpg` で主鍵の指紋を読んで、決めておいた指紋と
+完全に一致したときだけ `/etc/apt/keyrings/` に置く。一致しなければ鍵を置かずに
+止まる。配布元で鍵がすり替えられても、黙って信用することはない（決定の理由は
+[ADR-0002](docs/adr/0002-pin-apt-signing-key-fingerprints.md)）。
+
+| 鍵        | 指紋                                       | 指紋の出どころ                                                                |
+| --------- | ------------------------------------------ | ----------------------------------------------------------------------------- |
+| Grafana   | `B53AE77BADB630A683046005963FA27710458545` | `https://apt.grafana.com/` と Grafana の鍵ローテーションの告知（2023-08-24）  |
+| Tailscale | `2596A99EAAB33821893C0A79458CA832957F5868` | 公式の掲載なし。2026-12-20 に `pkgs.tailscale.com` から取った鍵を固定（TOFU） |
+
+指紋は `ansible/roles/grafana/vars/main.yml` と
+`ansible/roles/tailscale/vars/main.yml` にある。
+
+- 有効期限の延長: Grafana の鍵は 2027-08-22 に期限が来る。Grafana は同じ鍵の
+  期限を延ばして配り直す（指紋は変わらない）ので、指紋の変更は要らない。Pi の鍵は
+  プレイブックを流したときだけ更新されるので、期限が近づいたら（または
+  `apt update` が `EXPKEYSIG` を出したら）プレイブックをもう一度流す。
+- 鍵の入れ替え（ローテーション）: プレイブックが指紋の不一致で止まったら、まず
+  配布元の公式の告知で新しい鍵の指紋を確かめる。告知が見つからないときは、
+  すり替えを疑って流さない。確かめられたら vars の指紋を新しいものに替え、PR で
+  変更する。配布元が新旧の鍵を 1 つのファイルで配る移行期間は、両方の指紋を
+  並べる。
 
 ## この先
 

@@ -1,0 +1,8 @@
+# Grafana Labs' APT signing key. gpg.key holds only the current key; gpg-full.key
+# also carries the retired keys and their revocation, which apt does not need.
+# Fingerprint from https://apt.grafana.com/ ("replaced with a new key with
+# fingerprint ...") and the 2023-08-24 key rotation post on grafana.com/blog.
+# The key expires 2027-08-22; Grafana extends it in place (same fingerprint).
+grafana_apt_key_url: https://apt.grafana.com/gpg.key
+grafana_apt_key_fingerprints:
+  - B53AE77BADB630A683046005963FA27710458545

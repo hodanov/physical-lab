@@ -1,3 +1,11 @@
+- name: Install the Grafana Labs signing key after checking its fingerprint
+  ansible.builtin.include_role:
+    name: verified_apt_key
+  vars:
+    verified_apt_key_name: grafana
+    verified_apt_key_url: "{{ grafana_apt_key_url }}"
+    verified_apt_key_fingerprints: "{{ grafana_apt_key_fingerprints }}"
+
 - name: Add the Grafana Labs APT repository
   ansible.builtin.deb822_repository:
     name: grafana
@@ -5,7 +13,7 @@
     uris: https://apt.grafana.com
     suites: stable
     components: main
-    signed_by: https://apt.grafana.com/gpg-full.key
+    signed_by: /etc/apt/keyrings/grafana.asc
 
 - name: Install Grafana
   ansible.builtin.apt:
