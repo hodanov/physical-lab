@@ -1,0 +1,35 @@
+- name: Check that vcgencmd is available
+  ansible.builtin.stat:
+    path: /usr/bin/vcgencmd
+  register: rpi_collector_vcgencmd
+  failed_when: not rpi_collector_vcgencmd.stat.exists
+
+- name: Create the collector directory
+  ansible.builtin.file:
+    path: /usr/local/libexec/pi-monitoring
+    state: directory
+    mode: "0755"
+
+- name: Install the collector
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/collector/rpi_vcgencmd.py"
+    dest: /usr/local/libexec/pi-monitoring/rpi_vcgencmd.py
+    mode: "0755"
+  notify: Restart the collector timer
+
+- name: Install the collector units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - rpi-vcgencmd-textfile.service
+    - rpi-vcgencmd-textfile.timer
+  notify: Restart the collector timer
+
+- name: Keep the collector timer running
+  ansible.builtin.systemd_service:
+    name: rpi-vcgencmd-textfile.timer
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,48 @@
+- name: Monitor the Raspberry Pi with Prometheus and Grafana
+  hosts: pi_monitoring
+  become: true
+
+  pre_tasks:
+    - name: Check the operating system
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == "Debian"
+          - ansible_facts.distribution_release == "trixie"
+        fail_msg: This playbook targets Raspberry Pi OS based on Debian trixie.
+
+    - name: Read the Tailscale status
+      ansible.builtin.command: tailscale status --json
+      register: tailscale_status_raw
+      changed_when: false
+      check_mode: false
+
+    - name: Derive the tailnet address and owner
+      vars:
+        tailscale_status: "{{ tailscale_status_raw.stdout | from_json }}"
+      ansible.builtin.set_fact:
+        tailscale_backend_state: "{{ tailscale_status.BackendState }}"
+        pi_monitoring_hostname: "{{ tailscale_status.Self.DNSName | regex_replace('\\.$', '') }}"
+        grafana_admin_login_effective: >-
+          {{ grafana_admin_login
+             or tailscale_status.User[tailscale_status.Self.UserID | string].LoginName }}
+
+    - name: Check that Tailscale is connected
+      ansible.builtin.assert:
+        that:
+          - tailscale_backend_state == "Running"
+          - pi_monitoring_hostname | length > 0
+        fail_msg: Run `tailscale up` on the Pi first.
+
+  roles:
+    - node_exporter
+    - rpi_collector
+    - prometheus
+    - grafana
+    - tailscale_serve
+
+  post_tasks:
+    - name: Show where the dashboard lives
+      ansible.builtin.debug:
+        msg: >-
+          Open https://{{ pi_monitoring_hostname }}/ from a device on the tailnet,
+          signed in to Tailscale as {{ grafana_admin_login_effective }} for admin rights.

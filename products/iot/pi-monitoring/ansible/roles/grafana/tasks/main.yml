@@ -1,0 +1,73 @@
+- name: Install the APT repository helper
+  ansible.builtin.apt:
+    name: python3-debian
+    install_recommends: false
+
+- name: Add the Grafana Labs APT repository
+  ansible.builtin.deb822_repository:
+    name: grafana
+    types: deb
+    uris: https://apt.grafana.com
+    suites: stable
+    components: main
+    signed_by: https://apt.grafana.com/gpg-full.key
+
+- name: Install Grafana
+  ansible.builtin.apt:
+    name: grafana
+    install_recommends: false
+    update_cache: true
+
+- name: Let unattended-upgrades update Grafana
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52pi-monitoring-grafana
+    content: |
+      // Managed by physical-lab products/iot/pi-monitoring/ansible.
+      Unattended-Upgrade::Origins-Pattern:: "site=apt.grafana.com";
+    mode: "0644"
+  when: grafana_unattended_upgrades
+
+- name: Create the Grafana directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    mode: "0755"
+  loop:
+    - path: /etc/systemd/system/grafana-server.service.d
+    - path: /var/lib/grafana/dashboards/pi-monitoring
+      owner: root
+      group: grafana
+
+- name: Install the provisioning files
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/grafana/provisioning/{{ item }}/pi-monitoring.yml"
+    dest: "/etc/grafana/provisioning/{{ item }}/pi-monitoring.yml"
+    group: grafana
+    mode: "0640"
+  loop:
+    - datasources
+    - dashboards
+  notify: Restart Grafana
+
+- name: Install the dashboards
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/grafana/dashboards/"
+    dest: /var/lib/grafana/dashboards/pi-monitoring/
+    group: grafana
+    mode: "0644"
+
+- name: Configure Grafana
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/grafana-server.service.d/pi-monitoring.conf
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Keep Grafana running
+  ansible.builtin.systemd_service:
+    name: grafana-server
+    enabled: true
+    state: started
+    daemon_reload: true

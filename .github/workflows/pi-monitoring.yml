@@ -1,0 +1,48 @@
+name: pi-monitoring
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "products/iot/pi-monitoring/**"
+      - ".github/workflows/pi-monitoring.yml"
+  pull_request:
+    paths:
+      - "products/iot/pi-monitoring/**"
+      - ".github/workflows/pi-monitoring.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prometheus:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: products/iot/pi-monitoring/prometheus
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # promtool comes with Ubuntu's prometheus package.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends prometheus
+      - run: promtool check config prometheus.yml
+      - run: promtool test rules tests/*.yml
+
+  ansible:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: products/iot/pi-monitoring/ansible
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      - run: uvx --from ansible-lint==26.11.1 --with ansible-core==2.22.1 ansible-lint --offline site.yml

@@ -1,0 +1,11 @@
+- name: Read the Tailscale Serve configuration
+  ansible.builtin.command: tailscale serve status --json
+  register: tailscale_serve_status
+  changed_when: false
+  check_mode: false
+
+- name: Publish Grafana on the tailnet over HTTPS
+  ansible.builtin.command: tailscale serve --bg --https=443 http://127.0.0.1:3000
+  when: "'http://127.0.0.1:3000' not in tailscale_serve_status.stdout"
+  timeout: 60
+  changed_when: true

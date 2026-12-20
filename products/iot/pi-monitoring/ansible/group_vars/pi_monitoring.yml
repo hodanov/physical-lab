@@ -1,0 +1,11 @@
+pi_monitoring_root: "{{ playbook_dir }}/.."
+
+prometheus_retention_time: 30d
+prometheus_retention_size: 2GB
+
+textfile_directory: /var/lib/prometheus/node-exporter
+
+# Tailscale login that becomes the Grafana admin. Empty means the login that owns this Pi.
+grafana_admin_login: ""
+
+grafana_unattended_upgrades: true
