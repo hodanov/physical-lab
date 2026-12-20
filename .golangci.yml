@@ -1,0 +1,44 @@
+# golangci-lint v2 config shared by every Go module in this repo.
+# golangci-lint searches from the module directory upward, so this one file at
+# the repo root covers products/**/go.mod, CI, and local runs alike.
+version: "2"
+
+linters:
+  # Keep the standard set (errcheck, govet, ineffassign, staticcheck, unused).
+  default: standard
+  enable:
+    # Security
+    - gosec # unsafe file permissions, command injection, weak crypto, etc.
+    # Correctness
+    - bodyclose # unclosed HTTP response bodies
+    - errorlint # %w wrapping and errors.Is/As misuse
+    - nilerr # returning nil after an err != nil check
+    - contextcheck # dropped context propagation
+    - noctx # HTTP requests without a context
+    # Maintainability
+    - gocritic
+    - misspell
+    - modernize
+    - unconvert
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+
+  exclusions:
+    # Drop well-known noise: unchecked Close/Flush errors on cleanup, and gosec
+    # rules that fire on ordinary code (e.g. opening a path given on the CLI).
+    presets:
+      - common-false-positives
+      - std-error-handling
+    rules:
+      # Tests favor readability over exhaustive error handling.
+      - path: _test.go
+        linters:
+          - errcheck
+          - gosec
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

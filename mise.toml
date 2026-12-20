@@ -1,0 +1,125 @@
+# mise.toml — single source of truth for tool versions and repo-wide tasks.
+# Setup: `brew install mise`, add `eval "$(mise activate zsh)"` to ~/.zshrc,
+# then run `mise install` at the repo root (see docs/adr/0006-*).
+#
+# Python itself is not listed: uv owns the interpreter through .python-version,
+# and Python packages through pyproject.toml / uv.lock.
+
+[tools]
+uv = "0.13.13"
+# GitHub Actions and secrets
+actionlint = "1.7.12"
+zizmor = "1.33.1"
+gitleaks = "8.30.1"
+# Go (products/**/go.mod)
+go = "1.27.5"
+golangci-lint = "2.15.0"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
+# Docker (Dockerfile / *.dockerfile)
+hadolint = "2.15.1"
+
+[settings]
+lockfile = true
+minimum_release_age = "14d"
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]
+
+# ---- Python (CAD) ----
+
+[tasks."py:lint"]
+description = "Run ruff format check, ruff check, and mypy"
+run = [
+  "uv run ruff format --check .",
+  "uv run ruff check .",
+  "uv run mypy",
+]
+
+[tasks."py:test"]
+description = "Run pytest"
+run = "uv run pytest"
+
+# ---- GitHub Actions / secrets ----
+
+[tasks."lint:actions"]
+description = "Run actionlint (with shellcheck integration if installed)"
+run = "actionlint"
+
+[tasks."lint:zizmor"]
+description = "Run zizmor security audit on GitHub Actions workflows"
+run = "zizmor --min-severity low .github"
+
+[tasks."lint:secrets"]
+description = "Scan the working tree for secrets with gitleaks"
+run = "gitleaks dir --redact --verbose ."
+
+# ---- Go: every module under products/, libraries/, tools/ ----
+# Each task loops over the go.mod files git knows about, so a new module is
+# picked up without editing this file.
+
+[tasks."go:lint"]
+description = "gofmt, go vet, and golangci-lint for every Go module"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+status=0
+for mod in $(git ls-files '*go.mod'); do
+  dir=$(dirname "$mod")
+  echo "== $dir"
+  unformatted=$(cd "$dir" && gofmt -l .)
+  if [ -n "$unformatted" ]; then
+    echo "gofmt needed:"; echo "$unformatted"; status=1
+  fi
+  (cd "$dir" && go vet ./... && golangci-lint run ./...) || status=1
+done
+exit "$status"
+'''
+
+[tasks."go:test"]
+description = "go test -race for every Go module"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+status=0
+for mod in $(git ls-files '*go.mod'); do
+  dir=$(dirname "$mod")
+  echo "== $dir"
+  (cd "$dir" && go test -race -count=1 ./...) || status=1
+done
+exit "$status"
+'''
+
+[tasks."go:vuln"]
+description = "govulncheck for every Go module"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+status=0
+for mod in $(git ls-files '*go.mod'); do
+  dir=$(dirname "$mod")
+  echo "== $dir"
+  (cd "$dir" && govulncheck ./...) || status=1
+done
+exit "$status"
+'''
+
+# ---- Docker ----
+
+[tasks."lint:docker"]
+description = "Run hadolint on every Dockerfile"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+files=$(git ls-files '*Dockerfile' '*Dockerfile.*' '*.dockerfile')
+if [ -z "$files" ]; then
+  echo "No Dockerfiles found."
+  exit 0
+fi
+# Word splitting is intended: one argument per tracked Dockerfile.
+# shellcheck disable=SC2086
+hadolint $files
+'''
+
+# ---- Aggregate ----
+
+[tasks.lint]
+description = "Run the repo-wide linters and scanners (CI parity, without Go/Docker)"
+depends = ["py:lint", "lint:actions", "lint:zizmor", "lint:secrets"]

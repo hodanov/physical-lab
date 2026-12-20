@@ -1,0 +1,91 @@
+name: Tools Bump (weekly)
+
+# Bumps every tool in mise.toml to its newest release older than
+# minimum_release_age, refreshes mise.lock, and opens or updates a PR.
+# Dependabot does not read mise.toml, so this job is its counterpart.
+#
+# The PR is pushed with a GitHub App token so that CI runs on it (pushes made
+# with GITHUB_TOKEN do not trigger workflows). Needs the repository secrets
+# BUMP_APP_CLIENT_ID and BUMP_APP_PRIVATE_KEY; without them the job skips.
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Monday 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_APP: ${{ secrets.BUMP_APP_CLIENT_ID != '' }}
+    steps:
+      - name: Check for the bump App secrets
+        if: env.HAS_APP != 'true'
+        run: echo "::notice::BUMP_APP_CLIENT_ID is not set; skipping the tools bump."
+
+      - name: Checkout
+        if: env.HAS_APP == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup mise
+        if: env.HAS_APP == 'true'
+        uses: ./.github/actions/setup-mise
+        with:
+          locked: "false"
+
+      - name: Bump mise.toml pins and mise.lock
+        if: env.HAS_APP == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mise upgrade --bump
+
+      - name: Generate token
+        if: env.HAS_APP == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ secrets.BUMP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BUMP_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create or update the pull request
+        if: env.HAS_APP == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: chore/bump-tool-versions
+          TITLE: "chore: bump tool versions"
+          BODY: |-
+            This PR bumps the tool versions pinned in `mise.toml` and refreshes
+            `mise.lock`. Releases newer than `minimum_release_age` in `mise.toml`
+            are skipped.
+
+            Automated by `.github/workflows/automation-tools-bump.yml`.
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add mise.toml mise.lock
+          git commit -m "chore: bump tool versions" -m "$(git diff --cached -U0 mise.toml | grep '^[-+][a-z"]' || true)"
+          git push --force origin "$BRANCH"
+          if [[ "$(gh pr view "$BRANCH" --json state --jq .state 2>/dev/null)" == "OPEN" ]]; then
+            gh pr edit "$BRANCH" --title "$TITLE" --body "$BODY"
+          else
+            gh pr create --head "$BRANCH" --title "$TITLE" --body "$BODY"
+          fi
