@@ -15,12 +15,12 @@ the owner when to ventilate.
   builds and tests on macOS.
 - Keep sensor protocol logic (`internal/scd4x`) testable with a fake bus; do
   not require hardware in tests.
-- Before finishing a change, run in `software/`:
+- Before finishing a change, run the repo-wide Go tasks from the repository
+  root, and check the Pi build in `software/`:
 
   ```sh
-  gofmt -l .
-  go vet ./...
-  go test ./...
+  mise run go:lint
+  mise run go:test
   GOOS=linux GOARCH=arm64 go build ./...
   ```
 
