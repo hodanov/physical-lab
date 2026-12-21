@@ -28,6 +28,9 @@ voltage). The dashboard is reached in a browser over Tailscale only.
 - Use Debian's `prometheus` and `prometheus-node-exporter` packages so
   unattended-upgrades keeps them patched. Configure them with systemd drop-ins,
   not by editing their conffiles.
+- Collectors that run on the Pi use only the Python standard library on the
+  system Python. Never add pip, venv, or `python3-*` dependencies; a collector
+  that needs a third-party library is written in Go instead (ADR-0004).
 - Keep memory in mind: the Pi has 1 GB. Do not add containers or a second time
   series database without an ADR.
 - Every `rpi_*` and `outdoor_*` metric in the dashboards and rules must come
