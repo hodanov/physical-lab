@@ -21,10 +21,13 @@ Prometheus に入れる必要がある。Pi は RAM 1GB なので、常駐プロ
   常駐プロセスも新しいスクレイプ先も増えない。
 - 気温と相対湿度から絶対湿度（g/m³）を計算して一緒に出す。気温が違う部屋と外の
   湿り気は、相対湿度ではなく絶対湿度で比べる。
-- 位置は Ansible の `weather_collector_latitude` / `weather_collector_longitude` で
-  渡し、git に入らない `ansible/host_vars/` に置く。スクリプトは小数第 2 位
-  （約 1 km）に丸めてから送る。メトリクスのラベルには位置を入れない。
-- 位置を決めていなければ、プレイブックは天気のロールを飛ばす。
+- 位置はプレイブックを流す Mac の環境変数 `PI_MONITORING_WEATHER_LATITUDE` /
+  `PI_MONITORING_WEATHER_LONGITUDE` から読み、リポジトリのどのファイルにも書かない。
+  Pi では root だけが読める `/etc/pi-monitoring/outdoor-weather.env` に置く。
+  スクリプトは小数第 1 位（約 10 km）に丸めてから送る。メトリクスのラベル、
+  ドキュメントの例、テストにも実在の場所につながる値を入れない。
+- 環境変数がなければ、プレイブックは天気のロールを飛ばす（Pi に入っている設定は
+  そのまま残る）。
 - 1 時間取れなければ `OutdoorWeatherStale` アラートを出す。
 - データの利用条件は Open-Meteo の無料 API の条件（非商用、1 日 1 万回未満、
   CC BY 4.0）。15 分ごとなら 1 日 96 回。ダッシュボードに出典のリンクを置く。

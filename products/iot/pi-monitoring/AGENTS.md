@@ -32,8 +32,10 @@ voltage). The dashboard is reached in a browser over Tailscale only.
   series database without an ADR.
 - Every `rpi_*` and `outdoor_*` metric in the dashboards and rules must come
   from a collector; `tests/test_monitoring_config.py` checks this.
-- The weather location lives only in the git-ignored `ansible/host_vars/`.
-  Never commit coordinates or put them in metric labels.
+- The weather location comes only from the `PI_MONITORING_WEATHER_*`
+  environment variables when the playbook runs. Never commit coordinates,
+  place names, or examples near a real home, and never put them in metric
+  labels; use placeholders in docs and arbitrary values in tests.
 - This repository is public. Never commit tailnet names, Tailscale keys,
   notification topics, or the home location.
 - Before finishing a change, run from the repository root:

@@ -4,8 +4,9 @@ argument_specs:
     description:
       - Installs outdoor_weather.py and a systemd timer that asks Open-Meteo for the
         current conditions and writes them to the textfile directory.
-      - The location stays out of this public repository; set it in a git-ignored
-        host_vars file. The collector sends it rounded to 0.01 degree.
+      - The location stays out of this public repository; group_vars reads it from
+        environment variables on the machine that runs the playbook. The collector
+        sends it rounded to 0.1 degree.
     options:
       weather_collector_latitude:
         type: float

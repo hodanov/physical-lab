@@ -11,8 +11,6 @@ import pytest
 from outdoor_weather import Conditions, Location, fetch_conditions, main
 
 _PAYLOAD: dict[str, Any] = {
-    "latitude": 35.7,
-    "longitude": 139.75,
     "current_units": {"time": "unixtime", "temperature_2m": "°C"},
     "current": {
         "time": 1798530300,
@@ -64,14 +62,14 @@ def test_location_out_of_range_is_rejected(latitude: float, longitude: float) ->
 
 
 def test_request_url_sends_coarse_coordinates_and_fixed_units() -> None:
-    url = Location(35.681236, 139.767125).request_url()
+    url = Location(12.345678, -98.765432).request_url()
 
     parsed = urllib.parse.urlsplit(url)
     query = urllib.parse.parse_qs(parsed.query)
     assert parsed.scheme == "https"
     assert parsed.netloc == "api.open-meteo.com"
-    assert query["latitude"] == ["35.68"]
-    assert query["longitude"] == ["139.77"]
+    assert query["latitude"] == ["12.3"]
+    assert query["longitude"] == ["-98.8"]
     assert query["wind_speed_unit"] == ["ms"]
     assert query["timeformat"] == ["unixtime"]
     assert set(query["current"][0].split(",")) == set(_PAYLOAD["current"]) - {"time", "interval"}
@@ -140,7 +138,7 @@ def test_exposition_lists_each_value_once() -> None:
 def test_fetch_conditions_identifies_the_client(monkeypatch: pytest.MonkeyPatch) -> None:
     requests = _serve(monkeypatch, json.dumps(_PAYLOAD).encode())
 
-    conditions = fetch_conditions(Location(35.68, 139.77))
+    conditions = fetch_conditions(Location(12.3, 45.6))
 
     assert conditions.values["dew_point_2m"] == 9.3
     assert requests[0].get_header("User-agent") == "physical-lab-pi-monitoring"
@@ -149,9 +147,7 @@ def test_fetch_conditions_identifies_the_client(monkeypatch: pytest.MonkeyPatch)
 def test_main_writes_metrics_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _serve(monkeypatch, json.dumps(_PAYLOAD).encode())
 
-    exit_code = main(
-        ["--latitude", "35.68", "--longitude", "139.77", "--output-dir", str(tmp_path)]
-    )
+    exit_code = main(["--latitude", "12.3", "--longitude", "45.6", "--output-dir", str(tmp_path)])
 
     assert exit_code == 0
     assert "outdoor_temperature_celsius 20.0" in (tmp_path / "outdoor_weather.prom").read_text()
@@ -168,9 +164,7 @@ def test_main_keeps_previous_file_on_failure(
     target = tmp_path / "outdoor_weather.prom"
     target.write_text("previous\n")
 
-    exit_code = main(
-        ["--latitude", "35.68", "--longitude", "139.77", "--output-dir", str(tmp_path)]
-    )
+    exit_code = main(["--latitude", "12.3", "--longitude", "45.6", "--output-dir", str(tmp_path)])
 
     assert exit_code == 1
     assert target.read_text() == "previous\n"

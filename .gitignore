@@ -14,6 +14,3 @@ products/*/*/cad/export/*
 
 # macOS
 .DS_Store
-
-# Pi monitoring: per-host values such as the weather location stay off this public repo
-products/iot/pi-monitoring/ansible/host_vars/

@@ -10,3 +10,8 @@ textfile_directory: /var/lib/prometheus/node-exporter
 grafana_admin_password_file: /etc/grafana/initial-admin-password.env
 
 grafana_unattended_upgrades: true
+
+# Outdoor weather location, read from the environment of the machine that runs the
+# playbook so it never lands in this repository. Empty turns the weather off.
+weather_collector_latitude: "{{ lookup('ansible.builtin.env', 'PI_MONITORING_WEATHER_LATITUDE') }}"
+weather_collector_longitude: "{{ lookup('ansible.builtin.env', 'PI_MONITORING_WEATHER_LONGITUDE') }}"

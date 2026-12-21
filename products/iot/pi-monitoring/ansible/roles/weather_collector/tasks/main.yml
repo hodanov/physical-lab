@@ -3,7 +3,7 @@
     that:
       - -90 <= weather_collector_latitude | float <= 90
       - -180 <= weather_collector_longitude | float <= 180
-    fail_msg: Set weather_collector_latitude and weather_collector_longitude in decimal degrees.
+    fail_msg: PI_MONITORING_WEATHER_LATITUDE and PI_MONITORING_WEATHER_LONGITUDE must be decimal degrees.
     quiet: true
 
 - name: Create the collector directory
@@ -35,6 +35,7 @@
     src: outdoor-weather.env.j2
     dest: /etc/pi-monitoring/outdoor-weather.env
     mode: "0600"
+  diff: false
   notify: Restart the weather timer
 
 - name: Install the collector units

@@ -92,16 +92,19 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 
 ### 外の天気の位置（任意）
 
-外の天気を取るときだけ、`ansible/host_vars/my-rpi.yml` を作って位置を書く。
-このディレクトリは `.gitignore` 済みで、コミットされない。市や区の中心くらいの
-大まかな座標で十分（Open-Meteo の格子は約 5 km、送るときは小数第 2 位に丸める）。
+外の天気を取るときだけ、プレイブックを流す前に Mac のシェルで位置を環境変数に入れる。
+位置はこのリポジトリのどのファイルにも書かない。値は大まかで十分（送るときに小数第 1 位、
+約 10 km に丸める）。
 
-```yaml
-weather_collector_latitude: 35.68
-weather_collector_longitude: 139.77
+```sh
+export PI_MONITORING_WEATHER_LATITUDE=<緯度>
+export PI_MONITORING_WEATHER_LONGITUDE=<経度>
 ```
 
-ファイルがなければ、プレイブックは天気のロールを飛ばし、最後にそう表示する。
+公開している dotfiles（`.zshrc` など）には書かず、コミットされない場所に置く。
+環境変数がなければ、プレイブックは天気のロールを飛ばし、最後にそう表示する
+（すでに Pi に入っている設定はそのまま動き続ける）。位置を変えるときは、新しい値を
+入れてプレイブックを流し直す。
 
 ### 実行
 
@@ -162,7 +165,7 @@ tailscale serve status
   `/etc/systemd/system/rpi-vcgencmd-textfile.*`、`/etc/systemd/system/outdoor-weather-textfile.*`、
   `/etc/pi-monitoring/` と各 `.service.d/pi-monitoring.conf` を削除。
 - 外の天気だけ止める: `sudo systemctl disable --now outdoor-weather-textfile.timer` のあと
-  `/var/lib/prometheus/node-exporter/outdoor_weather.prom` を消し、`host_vars` の位置も消す。
+  `/var/lib/prometheus/node-exporter/outdoor_weather.prom` と `/etc/pi-monitoring/outdoor-weather.env` を消す。
 
 ## 署名鍵の指紋
 

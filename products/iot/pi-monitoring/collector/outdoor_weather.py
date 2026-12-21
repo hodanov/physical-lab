@@ -91,11 +91,11 @@ class Location:
             raise ValueError(f"longitude out of range: {self.longitude}")
 
     def request_url(self) -> str:
-        """The Open-Meteo URL for the current conditions, sending the location to 0.01 degree."""
+        """The Open-Meteo URL for the current conditions, sending the location to 0.1 degree."""
         query = urllib.parse.urlencode(
             {
-                "latitude": f"{self.latitude:.2f}",
-                "longitude": f"{self.longitude:.2f}",
+                "latitude": f"{self.latitude:.1f}",
+                "longitude": f"{self.longitude:.1f}",
                 "current": ",".join(gauge.variable for gauge in _GAUGES),
                 "wind_speed_unit": "ms",
                 "timeformat": "unixtime",
