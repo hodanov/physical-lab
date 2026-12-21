@@ -1,0 +1,38 @@
+rule_files:
+  - ../rules/outdoor-weather.yml
+
+evaluation_interval: 1m
+
+tests:
+  # a missed collection or two is fine; an hour without one fires
+  - interval: 1m
+    input_series:
+      - series: 'outdoor_weather_last_success_timestamp_seconds{instance="127.0.0.1:9100", job="node"}'
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: OutdoorWeatherStale
+        exp_alerts: []
+      - eval_time: 64m
+        alertname: OutdoorWeatherStale
+        exp_alerts: []
+      - eval_time: 66m
+        alertname: OutdoorWeatherStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: 127.0.0.1:9100
+              job: node
+            exp_annotations:
+              summary: 外の天気の取得が止まっている
+              description: outdoor-weather-textfile が1時間以上天気を取れていない。Pi のネットワークとこのサービスのログを確認する。
+
+  # fresh collections every 15 minutes keep it quiet
+  - interval: 15m
+    input_series:
+      - series: 'outdoor_weather_last_success_timestamp_seconds{instance="127.0.0.1:9100", job="node"}'
+        values: "0+900x8"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: OutdoorWeatherStale
+        exp_alerts: []

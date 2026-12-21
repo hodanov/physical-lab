@@ -21,11 +21,20 @@
     - tailscale
     - node_exporter
     - rpi_collector
+    - role: weather_collector
+      when: weather_collector_latitude is defined and weather_collector_longitude is defined
     - prometheus
     - grafana
     - tailscale_serve
 
   post_tasks:
+    - name: Say that the outdoor weather is off
+      ansible.builtin.debug:
+        msg: >-
+          Outdoor weather is not collected. Set weather_collector_latitude and
+          weather_collector_longitude in ansible/host_vars/{{ inventory_hostname }}.yml to turn it on.
+      when: weather_collector_latitude is not defined or weather_collector_longitude is not defined
+
     - name: Show where the dashboard lives
       ansible.builtin.debug:
         msg: >-

@@ -1,0 +1,11 @@
+groups:
+  - name: outdoor-weather
+    rules:
+      - alert: OutdoorWeatherStale
+        expr: time() - outdoor_weather_last_success_timestamp_seconds > 3600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 外の天気の取得が止まっている
+          description: outdoor-weather-textfile が1時間以上天気を取れていない。Pi のネットワークとこのサービスのログを確認する。

@@ -8,7 +8,6 @@ from rpi_vcgencmd import (
     ThrottledFlags,
     main,
     parse_core_voltage,
-    write_atomically,
 )
 
 
@@ -56,17 +55,6 @@ def test_exposition_lists_every_condition_twice() -> None:
     assert "rpi_throttled_raw 65536\n" in text
     assert "rpi_core_voltage_volts 1.2\n" in text
     assert text.endswith("rpi_vcgencmd_last_success_timestamp_seconds 1700000000.0\n")
-
-
-def test_write_atomically_leaves_only_the_target(tmp_path: Path) -> None:
-    target = tmp_path / "rpi_vcgencmd.prom"
-    target.write_text("old\n")
-
-    write_atomically(target, "new\n")
-
-    assert target.read_text() == "new\n"
-    assert [path.name for path in tmp_path.iterdir()] == [target.name]
-    assert target.stat().st_mode & 0o777 == 0o644
 
 
 def _fake_vcgencmd(tmp_path: Path, throttled_line: str) -> Path:

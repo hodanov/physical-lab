@@ -2,7 +2,8 @@
 
 Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッシュボードで
 見るための監視一式。電源の電圧低下、SoC 温度、CPU 制限、メモリ、microSD、
-ネットワークをひと目で見られて、異常があればアラートとして出る。
+ネットワークをひと目で見られて、異常があればアラートとして出る。外の天気
+（気温・湿度・気圧・風）も取り込み、Air Monitor の部屋の空気と並べられるようにする。
 
 ## Status
 
@@ -15,6 +16,7 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
                          Pi（my-rpi）
  ┌───────────────────────────────────────────────────────────────┐
  │ vcgencmd ─▶ rpi_vcgencmd.py（15秒ごと）─▶ textfile ─┐          │
+ │ Open-Meteo ─▶ outdoor_weather.py（15分ごと）─▶ textfile ┤      │
  │                                                    ▼          │
  │                     node_exporter 127.0.0.1:9100 ◀─ OS の値    │
  │                                │                               │
@@ -35,7 +37,9 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 - 鍵は 2 重。Tailscale で入口を tailnet に絞ったうえで、Grafana 自身のパスワードでも
   サインインする。Pi 上のほかのプログラムが `127.0.0.1:3000` に届いても、パスワードが
   なければ入れない。
-- 決定の理由は [ADR-0001](docs/adr/0001-prometheus-grafana-on-device.md)。
+- 外の天気は Pi から Open-Meteo に HTTPS で取りに行く（出ていく通信だけ）。
+- 決定の理由は [ADR-0001](docs/adr/0001-prometheus-grafana-on-device.md) と
+  [ADR-0003](docs/adr/0003-outdoor-weather-from-open-meteo.md)。
 
 ## ダッシュボード
 
@@ -48,6 +52,15 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 - メモリとストレージ: メモリ、監視スタック自身のメモリ、microSD の使用率と読み書き、
   ネットワーク
 - サービスとアラート: 稼働時間、監視対象の UP/DOWN、発火中のアラート一覧
+
+「外の天気」ダッシュボード（天気の位置を設定したときだけ値が入る）:
+
+- 外のいま: 気温、湿度、絶対湿度、天気、風、データの古さ
+- 外の天気の推移: 気温・体感温度・露点、相対湿度、絶対湿度、気圧、風、降水量、雲量
+
+部屋と外の湿り気は、相対湿度ではなく絶対湿度（g/m³）で比べる。外のほうが低ければ、
+換気すると部屋が乾く。天気データは [Open-Meteo](https://open-meteo.com/)
+（CC BY 4.0、日本では気象庁 MSM を元にしたモデル値）。
 
 ## アラート
 
@@ -64,6 +77,7 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 | HostSystemdServiceFailed            | failed のサービスが 5 分             | warning            |
 | HostClockNotSynchronised            | 時刻同期が 15 分止まった             | warning            |
 | ScrapeTargetDown                    | 監視対象に 2 分届かない              | critical           |
+| OutdoorWeatherStale                 | 外の天気が 1 時間取れていない        | warning            |
 
 電源を交換したら Pi を再起動すると、起動後の電圧低下のアラートが消える。
 
@@ -75,6 +89,19 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 2. Mac に uv があること（Ansible は `uvx` で一時的に動かす）。
 3. Tailscale の管理画面の DNS ページで、MagicDNS と HTTPS Certificates を
    有効にする（`tailscale serve` の HTTPS に必要）。
+
+### 外の天気の位置（任意）
+
+外の天気を取るときだけ、`ansible/host_vars/my-rpi.yml` を作って位置を書く。
+このディレクトリは `.gitignore` 済みで、コミットされない。市や区の中心くらいの
+大まかな座標で十分（Open-Meteo の格子は約 5 km、送るときは小数第 2 位に丸める）。
+
+```yaml
+weather_collector_latitude: 35.68
+weather_collector_longitude: 139.77
+```
+
+ファイルがなければ、プレイブックは天気のロールを飛ばし、最後にそう表示する。
 
 ### 実行
 
@@ -119,6 +146,8 @@ Mac やスマホで開く。同じコマンドは何度流しても同じ状態�
 ```sh
 systemctl status prometheus prometheus-node-exporter grafana-server rpi-vcgencmd-textfile.timer
 cat /var/lib/prometheus/node-exporter/rpi_vcgencmd.prom
+systemctl status outdoor-weather-textfile.timer
+cat /var/lib/prometheus/node-exporter/outdoor_weather.prom
 tailscale serve status
 ```
 
@@ -130,7 +159,10 @@ tailscale serve status
   を実行する。
 - 外す: `sudo tailscale serve reset` のあと
   `sudo apt purge grafana prometheus prometheus-node-exporter`、
-  `/etc/systemd/system/rpi-vcgencmd-textfile.*` と各 `.service.d/pi-monitoring.conf` を削除。
+  `/etc/systemd/system/rpi-vcgencmd-textfile.*`、`/etc/systemd/system/outdoor-weather-textfile.*`、
+  `/etc/pi-monitoring/` と各 `.service.d/pi-monitoring.conf` を削除。
+- 外の天気だけ止める: `sudo systemctl disable --now outdoor-weather-textfile.timer` のあと
+  `/var/lib/prometheus/node-exporter/outdoor_weather.prom` を消し、`host_vars` の位置も消す。
 
 ## 署名鍵の指紋
 
@@ -162,7 +194,8 @@ Pi が配布元から取り直し、`gpg` で主鍵の指紋を読んで、決�
 
 - スマホ通知: Alertmanager を足し、Air Monitor と同じ ntfy に送る。
 - Air Monitor が `/metrics` を出したら、`prometheus/prometheus.yml` にジョブを足し、
-  CO2 のパネルを加える。
+  CO2 のパネルを加える。「外の天気」ダッシュボードに、部屋と外の気温・絶対湿度を
+  重ねたパネルを足す。
 
 ## 開発
 

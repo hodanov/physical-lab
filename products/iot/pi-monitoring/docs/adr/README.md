@@ -9,3 +9,4 @@
 
 - [ADR-0001: Prometheus と Grafana を Pi 上に直接入れ、Tailscale Serve で見る](0001-prometheus-grafana-on-device.md)
 - [ADR-0002: サードパーティの APT 署名鍵は指紋を固定して確かめる](0002-pin-apt-signing-key-fingerprints.md)
+- [ADR-0003: 外の天気は Open-Meteo から textfile collector で取る](0003-outdoor-weather-from-open-meteo.md)

@@ -1,0 +1,20 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Write outdoor weather from Open-Meteo for node_exporter
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=prometheus
+Group=prometheus
+EnvironmentFile=/etc/pi-monitoring/outdoor-weather.env
+ExecStart=/usr/local/libexec/pi-monitoring/outdoor_weather.py --latitude ${OUTDOOR_WEATHER_LATITUDE} --longitude ${OUTDOOR_WEATHER_LONGITUDE} --output-dir {{ textfile_directory }}
+TimeoutStartSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths={{ textfile_directory }}

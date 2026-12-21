@@ -7,12 +7,13 @@ Runs ``vcgencmd`` once and atomically replaces ``rpi_vcgencmd.prom`` in the text
 import argparse
 import subprocess
 import sys
-import tempfile
 import time
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Self
+
+from textfile import write_atomically
 
 
 class Condition(Enum):
@@ -113,17 +114,6 @@ def collect(vcgencmd: Path) -> Snapshot:
         core_voltage_volts=parse_core_voltage(run("measure_volts", "core")),
         collected_at_s=time.time(),
     )
-
-
-def write_atomically(target: Path, text: str) -> None:
-    """Replace ``target`` in one step so node_exporter never reads a partial file."""
-    with tempfile.NamedTemporaryFile(
-        "w", dir=target.parent, prefix=f".{target.name}.", suffix=".tmp", delete=False
-    ) as staging:
-        staging.write(text)
-    staging_path = Path(staging.name)
-    staging_path.chmod(0o644)
-    staging_path.replace(target)
 
 
 def main(argv: list[str] | None = None) -> int:

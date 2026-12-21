@@ -1,0 +1,55 @@
+- name: Check the location
+  ansible.builtin.assert:
+    that:
+      - -90 <= weather_collector_latitude | float <= 90
+      - -180 <= weather_collector_longitude | float <= 180
+    fail_msg: Set weather_collector_latitude and weather_collector_longitude in decimal degrees.
+    quiet: true
+
+- name: Create the collector directory
+  ansible.builtin.file:
+    path: /usr/local/libexec/pi-monitoring
+    state: directory
+    mode: "0755"
+
+- name: Install the collector
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/collector/{{ item.name }}"
+    dest: "/usr/local/libexec/pi-monitoring/{{ item.name }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - name: textfile.py
+      mode: "0644"
+    - name: outdoor_weather.py
+      mode: "0755"
+  notify: Restart the weather timer
+
+- name: Create the configuration directory
+  ansible.builtin.file:
+    path: /etc/pi-monitoring
+    state: directory
+    mode: "0755"
+
+- name: Store the location
+  ansible.builtin.template:
+    src: outdoor-weather.env.j2
+    dest: /etc/pi-monitoring/outdoor-weather.env
+    mode: "0600"
+  notify: Restart the weather timer
+
+- name: Install the collector units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - outdoor-weather-textfile.service
+    - outdoor-weather-textfile.timer
+  notify: Restart the weather timer
+
+- name: Keep the weather timer running
+  ansible.builtin.systemd_service:
+    name: outdoor-weather-textfile.timer
+    enabled: true
+    state: started
+    daemon_reload: true
