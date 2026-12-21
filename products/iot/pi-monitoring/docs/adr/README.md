@@ -9,3 +9,4 @@
 
 - [ADR-0001: Prometheus と Grafana を Pi 上に直接入れ、Tailscale Serve で見る](0001-prometheus-grafana-on-device.md)
 - [ADR-0002: サードパーティの APT 署名鍵は指紋を固定して確かめる](0002-pin-apt-signing-key-fingerprints.md)
+- [ADR-0004: Pi で動く収集スクリプトは標準ライブラリだけの Python にし、外部ライブラリが要るものは Go にする](0004-collector-scripts-stdlib-python.md)
