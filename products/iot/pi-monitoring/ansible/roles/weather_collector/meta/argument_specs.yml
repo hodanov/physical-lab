@@ -1,0 +1,24 @@
+argument_specs:
+  main:
+    short_description: Collect outdoor weather from Open-Meteo for node_exporter
+    description:
+      - Installs outdoor_weather.py and a systemd timer that asks Open-Meteo for the
+        current conditions and writes them to the textfile directory.
+      - The location stays out of this public repository; group_vars reads it from
+        environment variables on the machine that runs the playbook. The collector
+        sends it rounded to 0.1 degree.
+    options:
+      weather_collector_latitude:
+        type: float
+        required: true
+        description: Latitude in decimal degrees, -90 to 90.
+      weather_collector_longitude:
+        type: float
+        required: true
+        description: Longitude in decimal degrees, -180 to 180.
+      weather_collector_interval:
+        type: str
+        default: 15min
+        description:
+          - systemd time span between collections. Open-Meteo's current conditions
+            move in 15-minute steps, so shorter only repeats the same values.

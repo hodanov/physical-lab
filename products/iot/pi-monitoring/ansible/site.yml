@@ -21,11 +21,20 @@
     - tailscale
     - node_exporter
     - rpi_collector
+    - role: weather_collector
+      when: weather_collector_latitude | length > 0 and weather_collector_longitude | length > 0
     - prometheus
     - grafana
     - tailscale_serve
 
   post_tasks:
+    - name: Say that the outdoor weather is off
+      ansible.builtin.debug:
+        msg: >-
+          Outdoor weather was skipped. Export PI_MONITORING_WEATHER_LATITUDE and
+          PI_MONITORING_WEATHER_LONGITUDE before running the playbook to set it up or change it.
+      when: weather_collector_latitude | length == 0 or weather_collector_longitude | length == 0
+
     - name: Show where the dashboard lives
       ansible.builtin.debug:
         msg: >-

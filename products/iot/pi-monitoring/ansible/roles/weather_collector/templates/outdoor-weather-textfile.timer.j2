@@ -1,0 +1,12 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Collect outdoor weather every {{ weather_collector_interval }}
+
+[Timer]
+OnActiveSec=30s
+OnUnitActiveSec={{ weather_collector_interval }}
+RandomizedDelaySec=1min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

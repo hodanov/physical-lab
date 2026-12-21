@@ -11,8 +11,10 @@ voltage). The dashboard is reached in a browser over Tailscale only.
 
 - `prometheus/` — scrape configuration, alert rules, and `promtool` rule tests.
 - `grafana/` — provisioned datasource, dashboard provider, and dashboard JSON.
-- `collector/` — `rpi_vcgencmd.py`, run by a systemd timer as the
-  `prometheus` user. Standard library only; it runs on the Pi's Python 3.13.
+- `collector/` — `rpi_vcgencmd.py` (firmware health, every 15 s) and
+  `outdoor_weather.py` (Open-Meteo current conditions, every 15 min), each run
+  by a systemd timer as the `prometheus` user and writing through
+  `textfile.py`. Standard library only; they run on the Pi's Python 3.13.
 - `ansible/` — the playbook that installs and configures everything,
   Tailscale included. Signing in to Tailscale (`tailscale up`) stays manual.
 
@@ -31,10 +33,14 @@ voltage). The dashboard is reached in a browser over Tailscale only.
   that needs a third-party library is written in Go instead (ADR-0004).
 - Keep memory in mind: the Pi has 1 GB. Do not add containers or a second time
   series database without an ADR.
-- Every `rpi_*` metric in the dashboard and rules must come from the
-  collector; `tests/test_monitoring_config.py` checks this.
-- This repository is public. Never commit tailnet names, Tailscale keys, or
-  notification topics.
+- Every `rpi_*` and `outdoor_*` metric in the dashboards and rules must come
+  from a collector; `tests/test_monitoring_config.py` checks this.
+- The weather location comes only from the `PI_MONITORING_WEATHER_*`
+  environment variables when the playbook runs. Never commit coordinates,
+  place names, or examples near a real home, and never put them in metric
+  labels; use placeholders in docs and arbitrary values in tests.
+- This repository is public. Never commit tailnet names, Tailscale keys,
+  notification topics, or the home location.
 - Before finishing a change, run from the repository root:
 
   ```sh

@@ -1,0 +1,874 @@
+{
+  "uid": "outdoor-weather",
+  "title": "外の天気",
+  "tags": ["weather", "pi-monitoring"],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 1,
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "description": "Open-Meteo から15分ごとに取る外の天気。部屋の空気（Air Monitor）と並べる土台。",
+  "links": [
+    {
+      "title": "Weather data by Open-Meteo.com (CC BY 4.0)",
+      "type": "link",
+      "url": "https://open-meteo.com/",
+      "targetBlank": true,
+      "icon": "info",
+      "tooltip": "天気データの出どころ"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "外のいま",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "気温",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_temperature_celsius",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "地上2 mの気温。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "湿度",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_relative_humidity_percent",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "地上2 mの相対湿度。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "絶対湿度",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_absolute_humidity_grams_per_cubic_meter",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: g/m³",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "空気1 m³ に含まれる水蒸気の量。気温と湿度から計算する。部屋より低ければ、換気すると部屋が乾く。"
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "天気",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_weather_code",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "快晴",
+                  "index": 0
+                },
+                "1": {
+                  "text": "晴れ",
+                  "index": 1
+                },
+                "2": {
+                  "text": "晴れ時々曇り",
+                  "index": 2
+                },
+                "3": {
+                  "text": "曇り",
+                  "index": 3
+                },
+                "45": {
+                  "text": "霧",
+                  "index": 4
+                },
+                "48": {
+                  "text": "着氷性の霧",
+                  "index": 5
+                },
+                "51": {
+                  "text": "弱い霧雨",
+                  "index": 6
+                },
+                "53": {
+                  "text": "霧雨",
+                  "index": 7
+                },
+                "55": {
+                  "text": "強い霧雨",
+                  "index": 8
+                },
+                "56": {
+                  "text": "弱い着氷性の霧雨",
+                  "index": 9
+                },
+                "57": {
+                  "text": "強い着氷性の霧雨",
+                  "index": 10
+                },
+                "61": {
+                  "text": "弱い雨",
+                  "index": 11
+                },
+                "63": {
+                  "text": "雨",
+                  "index": 12
+                },
+                "65": {
+                  "text": "強い雨",
+                  "index": 13
+                },
+                "66": {
+                  "text": "弱い着氷性の雨",
+                  "index": 14
+                },
+                "67": {
+                  "text": "強い着氷性の雨",
+                  "index": 15
+                },
+                "71": {
+                  "text": "弱い雪",
+                  "index": 16
+                },
+                "73": {
+                  "text": "雪",
+                  "index": 17
+                },
+                "75": {
+                  "text": "強い雪",
+                  "index": 18
+                },
+                "77": {
+                  "text": "霧雪",
+                  "index": 19
+                },
+                "80": {
+                  "text": "弱いにわか雨",
+                  "index": 20
+                },
+                "81": {
+                  "text": "にわか雨",
+                  "index": 21
+                },
+                "82": {
+                  "text": "激しいにわか雨",
+                  "index": 22
+                },
+                "85": {
+                  "text": "弱いにわか雪",
+                  "index": 23
+                },
+                "86": {
+                  "text": "強いにわか雪",
+                  "index": 24
+                },
+                "95": {
+                  "text": "雷雨",
+                  "index": 25
+                },
+                "96": {
+                  "text": "雷雨（弱いひょう）",
+                  "index": 26
+                },
+                "99": {
+                  "text": "雷雨（強いひょう）",
+                  "index": 27
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "WMO の天気コードを日本語にしたもの。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "風",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_wind_speed_meters_per_second",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocityms",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "地上10 mの風速。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "データの古さ",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "time() - outdoor_weather_last_success_timestamp_seconds",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1800
+              },
+              {
+                "color": "red",
+                "value": 3600
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "最後に Open-Meteo から取れてからの時間。15分ごとに取るので、30分を超えたら取れていない。"
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "外の天気の推移",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "気温",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_temperature_celsius",
+          "legendFormat": "気温"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "outdoor_apparent_temperature_celsius",
+          "legendFormat": "体感温度"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "outdoor_dew_point_celsius",
+          "legendFormat": "露点"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "lineInterpolation": "smooth"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "気温、体感温度、露点。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "湿度",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_relative_humidity_percent",
+          "legendFormat": "相対湿度"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "lineInterpolation": "smooth"
+          },
+          "decimals": 0,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "相対湿度。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "絶対湿度",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_absolute_humidity_grams_per_cubic_meter",
+          "legendFormat": "絶対湿度"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: g/m³",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "lineInterpolation": "smooth"
+          },
+          "decimals": 1,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "空気1 m³ に含まれる水蒸気の量。気温が違っても比べられるので、部屋の空気と並べるときはこれを使う。"
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "気圧",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_sea_level_pressure_hectopascals",
+          "legendFormat": "海面気圧"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pressurehpa",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "lineInterpolation": "smooth"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "海面に直した気圧。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "風",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_wind_speed_meters_per_second",
+          "legendFormat": "風速"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "outdoor_wind_gust_meters_per_second",
+          "legendFormat": "最大瞬間風速"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocityms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "lineInterpolation": "smooth"
+          },
+          "decimals": 1,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "地上10 mの風速と最大瞬間風速。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "降水量",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max_over_time(outdoor_precipitation_millimeters[15m])",
+          "legendFormat": "直近15分",
+          "interval": "15m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthmm",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "decimals": 1,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "15分ごとの降水量（雨・にわか雨・雪の合計）。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。",
+      "interval": "15m"
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "雲量",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "outdoor_cloud_cover_percent",
+          "legendFormat": "雲量"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "lineInterpolation": "smooth"
+          },
+          "decimals": 0,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "空のうち雲に覆われている割合。Open-Meteo（気象庁 MSM を元にしたモデル値、CC BY 4.0）。"
+    }
+  ]
+}

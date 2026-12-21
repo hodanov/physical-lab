@@ -12,9 +12,14 @@
 
 - name: Install the collector
   ansible.builtin.copy:
-    src: "{{ pi_monitoring_root }}/collector/rpi_vcgencmd.py"
-    dest: /usr/local/libexec/pi-monitoring/rpi_vcgencmd.py
-    mode: "0755"
+    src: "{{ pi_monitoring_root }}/collector/{{ item.name }}"
+    dest: "/usr/local/libexec/pi-monitoring/{{ item.name }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - name: textfile.py
+      mode: "0644"
+    - name: rpi_vcgencmd.py
+      mode: "0755"
   notify: Restart the collector timer
 
 - name: Install the collector units
