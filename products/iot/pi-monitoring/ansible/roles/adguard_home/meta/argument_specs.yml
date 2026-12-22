@@ -1,0 +1,56 @@
+argument_specs:
+  main:
+    short_description: Run AdGuard Home as the DNS filter for devices on the tailnet
+    description:
+      - Downloads the pinned AdGuard Home release, installs the binary only when it
+        carries a good signature from AdGuard's pinned release key, and runs it as an
+        unprivileged systemd service.
+      - DNS listens on loopback and the Pi's Tailscale addresses only; the web UI listens
+        on loopback and is published to the tailnet with Tailscale Serve over HTTPS.
+      - Writes AdGuardHome.yaml once; afterwards the web UI owns it and the play only
+        checks the listening addresses and that a user exists.
+      - Turns off --accept-dns on the Pi so the Pi keeps its own resolver.
+    options:
+      adguard_home_admin_password_file:
+        type: str
+        required: true
+        description: Root-only file the first admin password is written to.
+      adguard_home_serve_port:
+        type: int
+        default: 8443
+        description: HTTPS port Tailscale Serve publishes the web UI on (443, 8443, or 10000).
+      adguard_home_upstream_dns:
+        type: list
+        elements: str
+        default: [https://dns.quad9.net/dns-query]
+        description: Upstream resolvers for the first configuration.
+      adguard_home_fallback_dns:
+        type: list
+        elements: str
+        default: [https://cloudflare-dns.com/dns-query]
+        description: Resolvers asked only when every upstream fails.
+      adguard_home_bootstrap_dns:
+        type: list
+        elements: str
+        default: [9.9.9.9, 149.112.112.112, 1.1.1.1, 1.0.0.1]
+        description: Plain IP resolvers that look up DoH host names.
+      adguard_home_querylog_interval:
+        type: str
+        default: 24h
+        description: How long the query log is kept (first configuration only).
+      adguard_home_statistics_interval:
+        type: str
+        default: 168h
+        description: How long statistics are kept (first configuration only).
+      adguard_home_go_memory_limit:
+        type: str
+        default: 100MiB
+        description: GOMEMLIMIT for the service.
+      adguard_home_memory_high:
+        type: str
+        default: 150M
+        description: systemd MemoryHigh for the service.
+      adguard_home_memory_max:
+        type: str
+        default: 200M
+        description: systemd MemoryMax for the service.

@@ -1,0 +1,274 @@
+- name: Check that the Pi has a tailnet address
+  ansible.builtin.assert:
+    that:
+      - tailscale_ipv4 | default('') | length > 0
+    fail_msg: >-
+      The Pi has no Tailscale IPv4 address, so AdGuard Home has nothing to listen on.
+      Check `tailscale status` on the Pi, then run this playbook again.
+    quiet: true
+
+- name: Pick the release archive for this CPU
+  ansible.builtin.set_fact:
+    adguard_home_arch: "{{ adguard_home_arch_map[ansible_facts.architecture] | default('') }}"
+
+- name: Check that AdGuard Home ships a build for this CPU
+  ansible.builtin.assert:
+    that:
+      - adguard_home_arch | length > 0
+    fail_msg: "No AdGuard Home build is mapped for {{ ansible_facts.architecture }}."
+    quiet: true
+
+- name: Install gpg (signature check) and htpasswd (password hash)
+  ansible.builtin.apt:
+    name:
+      - gpg
+      - apache2-utils
+    install_recommends: false
+
+- name: Install AdGuard's release key after checking its fingerprint
+  ansible.builtin.include_role:
+    name: verified_apt_key
+  vars:
+    verified_apt_key_name: adguard-home-release
+    verified_apt_key_url: "{{ adguard_home_release_key_url }}"
+    verified_apt_key_fingerprints: "{{ adguard_home_release_key_fingerprints }}"
+    verified_apt_key_dir: "{{ adguard_home_config_dir }}"
+
+- name: Look for the pinned release
+  ansible.builtin.stat:
+    path: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}/AdGuardHome"
+  register: adguard_home_binary
+
+- name: Download the pinned release and install it only if AdGuard signed it
+  when: not adguard_home_binary.stat.exists
+  block:
+    - name: Create a scratch directory for the download
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: .adguard-home
+      register: adguard_home_scratch
+
+    - name: Download the release archive
+      ansible.builtin.get_url:
+        url: "{{ adguard_home_release_url }}"
+        dest: "{{ adguard_home_scratch.path }}/release.tar.gz"
+        mode: "0600"
+
+    - name: Unpack the binary and its signature
+      ansible.builtin.unarchive:
+        src: "{{ adguard_home_scratch.path }}/release.tar.gz"
+        dest: "{{ adguard_home_scratch.path }}"
+        remote_src: true
+        include:
+          - AdGuardHome/AdGuardHome
+          - AdGuardHome/AdGuardHome.sig
+
+    - name: Load the checked release key into a scratch keyring
+      ansible.builtin.command:
+        argv:
+          - gpg
+          - --homedir
+          - "{{ adguard_home_scratch.path }}"
+          - --batch
+          - --import
+          - "{{ adguard_home_config_dir }}/adguard-home-release.asc"
+      changed_when: false
+
+    - name: Check the signature on the binary
+      ansible.builtin.command:
+        argv:
+          - gpg
+          - --homedir
+          - "{{ adguard_home_scratch.path }}"
+          - --batch
+          - --status-fd
+          - "1"
+          - --verify
+          - "{{ adguard_home_scratch.path }}/AdGuardHome/AdGuardHome.sig"
+          - "{{ adguard_home_scratch.path }}/AdGuardHome/AdGuardHome"
+      register: adguard_home_signature
+      changed_when: false
+      failed_when: false
+
+    # VALIDSIG's last field is the fingerprint of the primary key behind the signing
+    # (sub)key, so this accepts only a good signature from a pinned key.
+    - name: Accept the binary only with a good signature from AdGuard's key
+      vars:
+        adguard_home_signers: >-
+          {{ adguard_home_signature.stdout_lines | select('match', '^\[GNUPG:\] VALIDSIG ')
+             | map('split') | map('last') | list }}
+      ansible.builtin.assert:
+        that:
+          - adguard_home_signature.rc == 0
+          - adguard_home_signers | intersect(adguard_home_release_key_fingerprints | map('upper')) | length > 0
+        fail_msg: >-
+          The AdGuard Home {{ adguard_home_version }} binary from {{ adguard_home_release_url }}
+          has no good signature from {{ adguard_home_release_key_fingerprints | join(', ') }}. It was not
+          installed. gpg said: {{ adguard_home_signature.stderr }}
+        quiet: true
+
+    - name: Create the release directory
+      ansible.builtin.file:
+        path: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}"
+        state: directory
+        mode: "0755"
+
+    - name: Install the checked binary (root-owned, so the service cannot replace it)
+      ansible.builtin.copy:
+        src: "{{ adguard_home_scratch.path }}/AdGuardHome/AdGuardHome"
+        remote_src: true
+        dest: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}/AdGuardHome"
+        owner: root
+        group: root
+        mode: "0755"
+
+  always:
+    - name: Remove the download scratch directory
+      ansible.builtin.file:
+        path: "{{ adguard_home_scratch.path }}"
+        state: absent
+      when: adguard_home_scratch.path is defined
+
+- name: Point the service at the pinned release
+  ansible.builtin.file:
+    src: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}"
+    dest: "{{ adguard_home_install_dir }}/current"
+    state: link
+  notify: Restart AdGuard Home
+
+- name: Find older releases
+  ansible.builtin.find:
+    paths: "{{ adguard_home_install_dir }}"
+    file_type: directory
+    patterns: v*
+  register: adguard_home_releases
+
+- name: Remove older releases
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ adguard_home_releases.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path | basename != adguard_home_version
+
+- name: Create the service user
+  ansible.builtin.user:
+    name: "{{ adguard_home_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ adguard_home_work_dir }}"
+    create_home: false
+
+- name: Create the working directory
+  ansible.builtin.file:
+    path: "{{ adguard_home_work_dir }}"
+    state: directory
+    owner: "{{ adguard_home_user }}"
+    group: "{{ adguard_home_user }}"
+    mode: "0750"
+
+- name: Create the initial admin password
+  ansible.builtin.shell:
+    cmd: >-
+      umask 077 &&
+      python3 -c 'import secrets; print(secrets.token_urlsafe(24))'
+      > {{ adguard_home_admin_password_file }}
+    creates: "{{ adguard_home_admin_password_file }}"
+
+- name: Look for an existing configuration
+  ansible.builtin.stat:
+    path: "{{ adguard_home_config_file }}"
+  register: adguard_home_config_stat
+
+# AdGuard Home rewrites its configuration whenever settings change in the web UI, so
+# the play writes it only once and afterwards only checks the keys below.
+- name: Write the first configuration
+  when: not adguard_home_config_stat.stat.exists
+  block:
+    - name: Hash the initial admin password
+      ansible.builtin.shell:
+        cmd: htpasswd -niBC 10 admin < {{ adguard_home_admin_password_file }}
+      register: adguard_home_password_hash
+      changed_when: false
+      no_log: true
+
+    - name: Write the configuration
+      ansible.builtin.template:
+        src: AdGuardHome.yaml.j2
+        dest: "{{ adguard_home_config_file }}"
+        owner: "{{ adguard_home_user }}"
+        group: "{{ adguard_home_user }}"
+        mode: "0600"
+        force: false
+      vars:
+        adguard_home_admin_hash: "{{ adguard_home_password_hash.stdout.split(':', 1)[1] }}"
+      diff: false
+      notify: Restart AdGuard Home
+
+- name: Read the configuration
+  ansible.builtin.slurp:
+    src: "{{ adguard_home_config_file }}"
+  register: adguard_home_config_raw
+  no_log: true
+
+- name: Check that AdGuard Home still listens only on loopback and the tailnet
+  vars:
+    adguard_home_config: "{{ adguard_home_config_raw.content | b64decode | from_yaml }}"
+  ansible.builtin.assert:
+    that:
+      - adguard_home_config.http.address == adguard_home_http_address
+      - adguard_home_config.dns.bind_hosts | sort == adguard_home_bind_hosts | sort
+      - adguard_home_config.dns.port | int == 53
+      - adguard_home_config.users | default([], true) | length > 0
+    fail_msg: >-
+      {{ adguard_home_config_file }} no longer matches what this playbook expects
+      (web UI on {{ adguard_home_http_address }}, DNS on {{ adguard_home_bind_hosts | join(', ') }}
+      port 53, with a user). Either the Pi's Tailscale address changed or the file was edited.
+      Stop the service (`sudo systemctl stop adguard-home`), fix http.address, dns.bind_hosts,
+      and dns.port in the file, then run this playbook again.
+    quiet: true
+
+- name: Install the service unit
+  ansible.builtin.template:
+    src: adguard-home.service.j2
+    dest: /etc/systemd/system/adguard-home.service
+    mode: "0644"
+  notify: Restart AdGuard Home
+
+- name: Keep AdGuard Home running
+  ansible.builtin.systemd_service:
+    name: adguard-home
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Read the Tailscale Serve configuration
+  ansible.builtin.command: tailscale serve status --json
+  register: adguard_home_serve_status
+  changed_when: false
+  check_mode: false
+
+- name: Publish the AdGuard Home web UI on the tailnet over HTTPS
+  ansible.builtin.command: >-
+    tailscale serve --bg --https={{ adguard_home_serve_port }} http://{{ adguard_home_http_address }}
+  when: "'http://' ~ adguard_home_http_address not in adguard_home_serve_status.stdout"
+  timeout: 60
+  changed_when: true
+
+# Once the tailnet's DNS points at this Pi, the Pi itself keeps using its LAN
+# resolver, so it can still install updates and reach Open-Meteo while AdGuard
+# Home is stopped.
+- name: Read the Tailscale preferences
+  ansible.builtin.command: tailscale debug prefs
+  register: adguard_home_tailscale_prefs
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Keep the Pi on its own DNS instead of the tailnet's
+  ansible.builtin.command: tailscale set --accept-dns=false
+  when: >-
+    adguard_home_tailscale_prefs.rc != 0
+    or (adguard_home_tailscale_prefs.stdout | from_json).CorpDNS | default(true)
+  changed_when: true

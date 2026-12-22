@@ -1,0 +1,34 @@
+# Pinned AdGuard Home release. To update, change the version after reading the
+# release notes (https://github.com/AdguardTeam/AdGuardHome/releases); the play
+# checks the binary's signature, so no checksum is pinned here.
+adguard_home_version: v1.0.2
+adguard_home_release_base: https://github.com/AdguardTeam/AdGuardHome/releases/download
+adguard_home_release_url: >-
+  {{ adguard_home_release_base }}/{{ adguard_home_version }}/AdGuardHome_linux_{{ adguard_home_arch }}.tar.gz
+
+# AdGuard's release signing key, from the "Verify Releases" page of the AdGuard Home
+# wiki (current key since v0.107.10). Fetched from keys.openpgp.org by fingerprint.
+adguard_home_release_key_fingerprints:
+  - 28645AC9776EC4C00BCE2AFC0FE641E7235E2EC6
+adguard_home_release_key_url: >-
+  https://keys.openpgp.org/vks/v1/by-fingerprint/{{ adguard_home_release_key_fingerprints | first }}
+
+# Kernel architecture -> release archive name. Go builds are static, so the arm64
+# build also runs on a 64-bit kernel with a 32-bit userland.
+adguard_home_arch_map:
+  aarch64: arm64
+  armv7l: armv7
+
+adguard_home_user: adguardhome
+adguard_home_install_dir: /opt/adguard-home
+adguard_home_work_dir: /var/lib/adguard-home
+adguard_home_config_dir: /etc/adguard-home
+adguard_home_config_file: "{{ adguard_home_work_dir }}/AdGuardHome.yaml"
+# Configuration schema of the pinned release (LastSchemaVersion in
+# internal/configmigrate/configmigrate.go at the release tag).
+adguard_home_schema_version: 35
+
+# The web UI listens on loopback only; Tailscale Serve publishes it over HTTPS.
+adguard_home_http_address: 127.0.0.1:3080
+# DNS listens on loopback and the Pi's tailnet addresses only, never the LAN.
+adguard_home_bind_hosts: "{{ ['127.0.0.1', tailscale_ipv4, tailscale_ipv6] | select | list }}"

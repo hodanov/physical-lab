@@ -1,0 +1,38 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=AdGuard Home DNS filter for the tailnet
+Documentation=https://github.com/AdguardTeam/AdGuardHome/wiki
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+# DNS binds to the tailnet address, which appears a little after tailscaled starts;
+# keep retrying instead of giving up after a few failed starts at boot.
+StartLimitIntervalSec=0
+
+[Service]
+User={{ adguard_home_user }}
+Group={{ adguard_home_user }}
+WorkingDirectory={{ adguard_home_work_dir }}
+ExecStart={{ adguard_home_install_dir }}/current/AdGuardHome --config {{ adguard_home_config_file }} --work-dir {{ adguard_home_work_dir }} --no-check-update
+Restart=always
+RestartSec=5s
+Environment=GOMEMLIMIT={{ adguard_home_go_memory_limit }}
+MemoryHigh={{ adguard_home_memory_high }}
+MemoryMax={{ adguard_home_memory_max }}
+# Port 53 needs this one capability; nothing else runs as root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ReadWritePaths={{ adguard_home_work_dir }}
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+# Written once by physical-lab products/iot/pi-monitoring/ansible. AdGuard Home
+# rewrites this file (dropping these comments) when settings change in its web UI;
+# keys left out keep AdGuard Home's defaults.
+http:
+  address: {{ adguard_home_http_address }}
+  session_ttl: 720h
+users:
+  - name: admin
+    password: "{{ adguard_home_admin_hash }}"
+auth_attempts: 5
+block_auth_min: 15
+dns:
+  bind_hosts:
+{% for host in adguard_home_bind_hosts %}
+    - "{{ host }}"
+{% endfor %}
+  port: 53
+  upstream_dns:
+{% for upstream in adguard_home_upstream_dns %}
+    - {{ upstream }}
+{% endfor %}
+  fallback_dns:
+{% for upstream in adguard_home_fallback_dns %}
+    - {{ upstream }}
+{% endfor %}
+  bootstrap_dns:
+{% for upstream in adguard_home_bootstrap_dns %}
+    - {{ upstream }}
+{% endfor %}
+  upstream_mode: load_balance
+  enable_dnssec: true
+querylog:
+  interval: {{ adguard_home_querylog_interval }}
+statistics:
+  interval: {{ adguard_home_statistics_interval }}
+schema_version: {{ adguard_home_schema_version }}

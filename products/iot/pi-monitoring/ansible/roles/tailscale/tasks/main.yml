@@ -45,10 +45,13 @@
 - name: Derive the tailnet address
   vars:
     tailscale_status: "{{ tailscale_status_raw.stdout | default('{}', true) | from_json }}"
+    tailscale_ips: "{{ tailscale_status.Self.TailscaleIPs | default([], true) }}"
   ansible.builtin.set_fact:
     tailscale_backend_state: "{{ tailscale_status.BackendState | default('Unknown') }}"
     tailscale_cert_domains: "{{ tailscale_status.CertDomains | default([], true) }}"
     tailscale_hostname: "{{ (tailscale_status.Self.DNSName | default('')) | regex_replace('\\.$', '') }}"
+    tailscale_ipv4: "{{ tailscale_ips | reject('search', ':') | first | default('') }}"
+    tailscale_ipv6: "{{ tailscale_ips | select('search', ':') | first | default('') }}"
 
 - name: Check that Tailscale is signed in
   ansible.builtin.assert:
