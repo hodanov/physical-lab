@@ -1,0 +1,78 @@
+- name: Check the Pi runs a 64-bit OS
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture == "aarch64"
+    fail_msg: airmon is built for linux/arm64; install Raspberry Pi OS (64-bit).
+    quiet: true
+
+- name: Build airmon for the Pi
+  ansible.builtin.command:
+    cmd: go build -trimpath -o airmon ./cmd/airmon
+    chdir: "{{ pi_monitoring_root }}/../air-monitor/software"
+  environment:
+    GOOS: linux
+    GOARCH: arm64
+    CGO_ENABLED: "0"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  changed_when: false
+
+- name: Check whether I2C is on
+  ansible.builtin.command: raspi-config nonint get_i2c
+  register: air_monitor_i2c
+  changed_when: false
+  check_mode: false
+
+# raspi-config prints 0 when I2C is on. Turning it on loads the driver right away,
+# so no reboot is needed.
+- name: Turn on I2C
+  ansible.builtin.command: raspi-config nonint do_i2c 0
+  when: air_monitor_i2c.stdout | trim != "0"
+  changed_when: true
+  notify: Restart airmon
+
+- name: Create the collector directory
+  ansible.builtin.file:
+    path: /usr/local/libexec/pi-monitoring
+    state: directory
+    mode: "0755"
+
+- name: Install airmon
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/../air-monitor/software/airmon"
+    dest: /usr/local/libexec/pi-monitoring/airmon
+    mode: "0755"
+  notify: Restart airmon
+
+- name: Install the airmon unit
+  ansible.builtin.template:
+    src: air-monitor.service.j2
+    dest: /etc/systemd/system/air-monitor.service
+    mode: "0644"
+  notify: Restart airmon
+
+- name: Keep airmon running
+  ansible.builtin.systemd_service:
+    name: air-monitor.service
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Create the scrape job directory
+  ansible.builtin.file:
+    path: /etc/prometheus/pi-monitoring/scrape.d
+    state: directory
+    mode: "0755"
+
+- name: Let Prometheus scrape airmon
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/prometheus/scrape.d/air-monitor.yml"
+    dest: /etc/prometheus/pi-monitoring/scrape.d/air-monitor.yml
+    mode: "0644"
+  notify: Restart Prometheus
+
+- name: Validate the Prometheus configuration with the airmon job
+  ansible.builtin.command: promtool check config /etc/prometheus/pi-monitoring/prometheus.yml
+  changed_when: false
+  check_mode: false

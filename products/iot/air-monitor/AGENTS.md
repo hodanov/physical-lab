@@ -15,6 +15,10 @@ the owner when to ventilate.
   builds and tests on macOS.
 - Keep sensor protocol logic (`internal/scd4x`) testable with a fake bus; do
   not require hardware in tests.
+- `airmon -listen` serves the latest reading for Prometheus. Metric names are
+  the `metric*` constants in `cmd/airmon/metrics.go`; the pi-monitoring tests
+  read them, so keep them as plain string constants. The Pi deployment lives
+  in `products/iot/pi-monitoring/ansible/roles/air_monitor`.
 - Before finishing a change, run the repo-wide Go tasks from the repository
   root, and check the Pi build in `software/`:
 

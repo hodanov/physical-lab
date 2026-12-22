@@ -1,0 +1,21 @@
+argument_specs:
+  main:
+    short_description: Run the air monitor's airmon on the Pi and let Prometheus scrape it
+    description:
+      - Builds airmon from products/iot/air-monitor/software on the machine that runs the
+        playbook (Go for linux/arm64), installs it on the Pi, and runs it as a systemd
+        service that reads the SCD40 over I2C.
+      - Turns on the Pi's I2C bus with raspi-config when it is off.
+      - airmon serves its latest reading on loopback only, and the role adds a scrape
+        job for it under /etc/prometheus/pi-monitoring/scrape.d/.
+    options:
+      air_monitor_bus:
+        type: str
+        default: /dev/i2c-1
+        description: I2C bus device the SCD40 is wired to.
+      air_monitor_listen:
+        type: str
+        default: 127.0.0.1:9101
+        description:
+          - Address airmon serves /metrics on. Keep it on loopback; it must match
+            prometheus/scrape.d/air-monitor.yml.

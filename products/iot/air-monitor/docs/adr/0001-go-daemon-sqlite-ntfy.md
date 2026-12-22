@@ -1,6 +1,6 @@
 # ADR-0001: Go の常駐プログラムで測り、SQLite に保存し、ntfy で通知する
 
-- 状態: 提案
+- 状態: 置換（[ADR-0002](0002-reuse-pi-monitoring-prometheus-grafana.md)）
 - 日付: 2026-12-19
 
 ## 背景

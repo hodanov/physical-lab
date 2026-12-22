@@ -7,4 +7,5 @@
 
 ## ADR一覧
 
-- [ADR-0001: Go の常駐プログラムで測り、SQLite に保存し、ntfy で通知する](0001-go-daemon-sqlite-ntfy.md)
+- [ADR-0001: Go の常駐プログラムで測り、SQLite に保存し、ntfy で通知する](0001-go-daemon-sqlite-ntfy.md)（置換）
+- [ADR-0002: 記録と表示は pi-monitoring の Prometheus と Grafana に載せる](0002-reuse-pi-monitoring-prometheus-grafana.md)

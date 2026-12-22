@@ -1,0 +1,5 @@
+- name: Restart airmon
+  ansible.builtin.systemd_service:
+    name: air-monitor.service
+    state: restarted
+    daemon_reload: true
