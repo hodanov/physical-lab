@@ -54,14 +54,30 @@
         dest: "{{ adguard_home_scratch.path }}/release.tar.gz"
         mode: "0600"
 
-    - name: Unpack the binary and its signature
+    # The release archive stores its members as ./AdGuardHome/..., which an `include`
+    # list without the ./ does not match, so unpack all of it and look for the files.
+    - name: Unpack the release archive
       ansible.builtin.unarchive:
         src: "{{ adguard_home_scratch.path }}/release.tar.gz"
         dest: "{{ adguard_home_scratch.path }}"
         remote_src: true
-        include:
-          - AdGuardHome/AdGuardHome
-          - AdGuardHome/AdGuardHome.sig
+
+    - name: Look for the binary and its signature
+      ansible.builtin.stat:
+        path: "{{ adguard_home_scratch.path }}/AdGuardHome/{{ item }}"
+      loop:
+        - AdGuardHome
+        - AdGuardHome.sig
+      register: adguard_home_unpacked
+
+    - name: Check that the archive holds the binary and its signature
+      ansible.builtin.assert:
+        that:
+          - adguard_home_unpacked.results | rejectattr('stat.exists') | list | length == 0
+        fail_msg: >-
+          {{ adguard_home_release_url }} has no AdGuardHome/AdGuardHome and
+          AdGuardHome/AdGuardHome.sig, so the binary cannot be checked. Nothing was installed.
+        quiet: true
 
     - name: Load the checked release key into a scratch keyring
       ansible.builtin.command:
