@@ -143,13 +143,36 @@ specifiers = ["3.8.1"]
 version = "26.11.1"
 backend = "pipx:ansible-lint"
 specifiers = ["26.11.1"]
-uv = { path = ".mise/locks/pipx-ansible-lint/26.11.1", digest = "sha256:d7a3ac1b42563ba1d49d430332dead0817654dda0b9486398d6fd29ec1cc6c93" }
+uv = { path = ".mise/locks/pipx-ansible-lint/26.11.1~6f6e978c", digest = "sha256:dc7737fdc3f83799683af2913ddbc19def45bb9bd1514209161fe42d27540228" }
+
+[tools."pipx:ansible-lint".options]
+python = "3.14"
 
 [[tools."pipx:yamllint"]]
 version = "1.37.1"
 backend = "pipx:yamllint"
 specifiers = ["1.37.1"]
 uv = { path = ".mise/locks/pipx-yamllint/1.37.1", digest = "sha256:3ed167bfcd5fcef011586f63494be778a355519af10dcbc02ab6f0046acad15f" }
+
+[[tools.python]]
+version = "3.14.10"
+backend = "core:python"
+specifiers = ["3.14"]
+
+[tools.python."platforms.linux-arm64"]
+checksum = "sha256:c621a9b25eeca6cd6f5d0d7c5b555c3a5d6035703986b0e14625cc181e83a34c"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10+20261201-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.linux-x64"]
+checksum = "sha256:5fb0ad8fb10728de5e0edc7d70b816263cbeed6760cea9d0bcd9846fd2039589"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10+20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.macos-arm64"]
+checksum = "sha256:3106ec6408d5b9ebbb759ca09a1206e5191223d571af57de5fb34fe8c30fa703"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10+20261201-aarch64-apple-darwin-install_only_stripped.tar.gz"
+provenance = "github-attestations"
 
 [[tools.uv]]
 version = "0.13.13"

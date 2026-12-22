@@ -22,7 +22,9 @@ node = "26.14.0"
 "npm:prettier" = "3.8.1"
 "pipx:yamllint" = "1.37.1"
 # Ansible (products/**/ansible/); ansible-core comes locked with it
-"pipx:ansible-lint" = "26.11.1"
+# python pins the interpreter so the lock drops the Python 3.10 branch, whose
+# filelock and wcmatch have unfixable advisories (fixes need Python >= 3.11).
+"pipx:ansible-lint" = { version = "26.11.1", python = "3.14" }
 
 [settings]
 lockfile = true
