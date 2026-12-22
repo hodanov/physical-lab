@@ -11,3 +11,4 @@
 - [ADR-0002: サードパーティの APT 署名鍵は指紋を固定して確かめる](0002-pin-apt-signing-key-fingerprints.md)
 - [ADR-0003: 外の天気は Open-Meteo から textfile collector で取る](0003-outdoor-weather-from-open-meteo.md)
 - [ADR-0004: Pi で動く収集スクリプトは標準ライブラリだけの Python にし、外部ライブラリが要るものは Go にする](0004-collector-scripts-stdlib-python.md)
+- [ADR-0005: AdGuard Home を Pi に入れ、tailnet の DNS としてだけ使う](0005-adguard-home-over-tailscale.md)

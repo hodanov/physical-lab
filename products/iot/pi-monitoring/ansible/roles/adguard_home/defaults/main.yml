@@ -1,0 +1,29 @@
+# Port Tailscale Serve uses for the web UI (Serve offers 443, 8443, and 10000 for
+# HTTPS; Grafana already has 443).
+adguard_home_serve_port: 8443
+
+# Upstream resolvers, written only when the config is first created. After that the
+# web UI owns them (Settings -> DNS settings).
+# Quad9 over DNS-over-HTTPS: blocks known malicious domains and validates DNSSEC.
+adguard_home_upstream_dns:
+  - https://dns.quad9.net/dns-query
+# Asked only when every upstream fails.
+adguard_home_fallback_dns:
+  - https://cloudflare-dns.com/dns-query
+# Plain IP resolvers that look up the DoH host names above.
+adguard_home_bootstrap_dns:
+  - 9.9.9.9
+  - 149.112.112.112
+  - 1.1.1.1
+  - 1.0.0.1
+
+# How long the query log (every domain each device asked for) and the statistics
+# are kept. Short keeps browsing history and microSD writes small.
+adguard_home_querylog_interval: 24h
+adguard_home_statistics_interval: 168h
+
+# Go's soft heap target and systemd's limits, so a runaway filter list cannot push
+# Prometheus and Grafana out of the Pi's 1 GB.
+adguard_home_go_memory_limit: 100MiB
+adguard_home_memory_high: 150M
+adguard_home_memory_max: 200M

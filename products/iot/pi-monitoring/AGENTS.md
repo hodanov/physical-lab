@@ -5,7 +5,9 @@
 Host monitoring for the Raspberry Pi 3 Model B+ (`my-rpi`, 1 GB RAM, Raspberry
 Pi OS trixie): Prometheus, node_exporter, and Grafana run on the Pi, and a
 small textfile collector adds firmware health (under-voltage, throttling, core
-voltage). The dashboard is reached in a browser over Tailscale only.
+voltage). The dashboard is reached in a browser over Tailscale only. The same playbook also
+runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
+(ADR-0005).
 
 ## Layout
 
@@ -31,6 +33,11 @@ voltage). The dashboard is reached in a browser over Tailscale only.
 - Collectors that run on the Pi use only the Python standard library on the
   system Python. Never add pip, venv, or `python3-*` dependencies; a collector
   that needs a third-party library is written in Go instead (ADR-0004).
+- AdGuard Home answers DNS only on `127.0.0.1` and the Pi's Tailscale
+  addresses, never on the LAN or `0.0.0.0`; its web UI listens on
+  `127.0.0.1:3080` and is published with `tailscale serve` on port 8443. Install
+  only a pinned release whose signature checks out against the pinned AdGuard
+  release key; keep its self-update off. Never commit its password or hash.
 - Keep memory in mind: the Pi has 1 GB. Do not add containers or a second time
   series database without an ADR.
 - Every `rpi_*` and `outdoor_*` metric in the dashboards and rules must come

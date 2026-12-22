@@ -26,6 +26,8 @@
     - prometheus
     - grafana
     - tailscale_serve
+    - role: adguard_home
+      when: adguard_home_enabled
 
   post_tasks:
     - name: Say that the outdoor weather is off
@@ -40,3 +42,12 @@
         msg: >-
           Open https://{{ tailscale_hostname }}/ from a device on the tailnet and sign in
           as admin with the password from `sudo cat {{ grafana_admin_password_file }}`.
+
+    - name: Show where AdGuard Home lives
+      ansible.builtin.debug:
+        msg: >-
+          AdGuard Home answers DNS on {{ tailscale_ipv4 }} (tailnet only). Its web UI is
+          https://{{ tailscale_hostname }}:{{ adguard_home_serve_port }}/ ; sign in as admin with
+          the password from `sudo cat {{ adguard_home_admin_password_file }}`. Devices use it only
+          after you add {{ tailscale_ipv4 }} as a nameserver in the Tailscale admin console.
+      when: adguard_home_enabled

@@ -154,6 +154,86 @@ cat /var/lib/prometheus/node-exporter/outdoor_weather.prom
 tailscale serve status
 ```
 
+## 広告ブロック（AdGuard Home）
+
+同じプレイブックで AdGuard Home も入る（`group_vars` の `adguard_home_enabled`）。
+Tailscale につないだデバイスだけが、Pi を DNS として使って広告とトラッカーを
+ブロックする。家のルーターや LAN のほかの機器には影響しない。決定の理由は
+[ADR-0005](docs/adr/0005-adguard-home-over-tailscale.md)。
+
+- DNS は `127.0.0.1` と Pi の Tailscale のアドレスだけで待ち受ける。LAN には出ない。
+- 管理画面は `https://my-rpi.<tailnet名>.ts.net:8443/`（tailnet の中だけ）。
+- バイナリは GitHub の公式リリースを取り、AdGuard の署名を確かめてから入れる。
+  バージョンは `ansible/roles/adguard_home/vars/main.yml` で固定していて、自動では
+  上がらない。
+- 上流は Quad9 の DoH、届かないときだけ Cloudflare の DoH。管理画面の
+  「設定 → DNS 設定」で変えられる（プレイブックは最初の 1 回しか設定を書かない）。
+- Pi 自身は tailnet の DNS を使わず、LAN の DNS のまま（AdGuard Home が止まっても
+  Pi の更新は止まらない）。
+
+### 初回のサインイン
+
+1. Pi で `sudo cat /etc/adguard-home/initial-admin-password` を実行して控える。
+   乱数で作った長いパスワードなので、そのままパスワードマネージャーに保存して使ってよい。
+2. 管理画面にユーザー名 `admin` とそのパスワードでサインインする。
+3. 保存できたら、Pi で `sudo rm /etc/adguard-home/initial-admin-password` を実行して消す
+   （次にプレイブックを流すと新しいファイルが置かれるが、設定ファイルがあるあいだは
+   使われない）。
+
+パスワードを替えたい・忘れたときは、Pi で次を実行する（AdGuard Home は動いている
+あいだ設定ファイルを書き戻すので、必ず止めてから編集する）。
+
+```sh
+sudo systemctl stop adguard-home
+htpasswd -nBC 10 admin            # 新しいパスワードを 2 回入れ、: のうしろを控える
+sudo nano /var/lib/adguard-home/AdGuardHome.yaml   # users の password を置き換える
+sudo systemctl start adguard-home
+```
+
+### まず 1 台で試す
+
+tailnet 全体に配る前に、Mac 1 台で確かめる。Pi の Tailscale IPv4 はプレイブックの
+最後に表示される（Pi で `tailscale ip -4` でも出る）。
+
+```sh
+dig @<PiのTailscale IPv4> example.com          # 普通に答えが返る
+dig @<PiのTailscale IPv4> doubleclick.net      # 0.0.0.0 が返ればブロックできている
+```
+
+続けて Mac の「システム設定 → ネットワーク → Wi-Fi → 詳細 → DNS」で DNS サーバーを
+Pi の Tailscale IPv4 だけにし、しばらくブラウズする。管理画面の「クエリログ」に
+Mac の Tailscale のアドレスから問い合わせが並び、困ることがなければ次へ進む。
+試したあとは Mac の DNS 設定をもとに戻す（次の Tailscale の設定で配られる）。
+
+### tailnet に配る（Tailscale の管理画面）
+
+1. Tailscale の管理画面の **DNS** ページを開く。MagicDNS はオンのまま。
+2. **Nameservers** の **Add nameserver** から **Custom** を選び、Pi の Tailscale
+   IPv4（`100.` で始まるもの）を入れて保存する。ほかのグローバルネームサーバーは
+   置かない（Tailscale は複数に同時に聞いて速い答えを使うので、公開リゾルバーが
+   あるとブロックが効かない）。
+3. **Override DNS servers** をオンにする。これで tailnet のデバイスは、家でも外でも
+   Pi に聞くようになる。
+4. アクセス制御（ACL）を絞っているときは、デバイスから Pi の 53 番（UDP/TCP）に
+   届くようにする。既定のポリシーならそのままでよい。
+
+Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンになっていること。
+スマホは Tailscale をオンにしている間だけ効く。
+
+### 困ったとき
+
+- Pi が止まって名前解決ができない: デバイスの Tailscale を切るか、管理画面で
+  **Override DNS servers** をオフにする。デバイスはもとの DNS に戻る。
+- 特定のサイトが壊れる: 管理画面の「クエリログ」でブロックされたドメインを探し、
+  「ブロック解除」を押す。
+- 状態の確認（Pi 上）: `systemctl status adguard-home`、`journalctl -u adguard-home`。
+- バージョンを上げる: リリースノートを読み、`adguard_home_version` を上げる PR を
+  マージしてプレイブックを流す。署名が合わなければ入れずに止まる。
+- 外す: `sudo tailscale serve --https=8443 off`、`sudo systemctl disable --now adguard-home`、
+  `/etc/systemd/system/adguard-home.service`、`/opt/adguard-home/`、
+  `/var/lib/adguard-home/`、`/etc/adguard-home/` を削除し、`group_vars` の
+  `adguard_home_enabled` を `false` にする。Tailscale の管理画面のネームサーバーも外す。
+
 ## 運用メモ
 
 - 保存期間は 30 日、上限 2GB（`ansible/group_vars/pi_monitoring.yml`）。

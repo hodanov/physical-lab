@@ -11,6 +11,12 @@ grafana_admin_password_file: /etc/grafana/initial-admin-password.env
 
 grafana_unattended_upgrades: true
 
+# AdGuard Home: DNS ad and tracker blocking for devices on the tailnet (ADR-0005).
+adguard_home_enabled: true
+# Root-only file with the first admin password. AdGuard Home uses it only when the
+# play writes its first configuration; read it with `sudo cat`, then change the password.
+adguard_home_admin_password_file: /etc/adguard-home/initial-admin-password
+
 # Outdoor weather location, read from the environment of the machine that runs the
 # playbook so it never lands in this repository. Empty turns the weather off.
 weather_collector_latitude: "{{ lookup('ansible.builtin.env', 'PI_MONITORING_WEATHER_LATITUDE') }}"
