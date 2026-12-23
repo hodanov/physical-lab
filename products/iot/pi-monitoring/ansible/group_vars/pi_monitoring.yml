@@ -12,9 +12,9 @@ grafana_admin_password_file: /etc/grafana/initial-admin-password.env
 grafana_unattended_upgrades: true
 
 # Air monitor: airmon reads the SCD40 on the I2C bus and Prometheus scrapes it.
-# Turn it on only after the sensor is wired; with no sensor airmon keeps restarting
-# and its scrape target shows as down.
-air_monitor_enabled: false
+# On since the SCD40 was wired (2026-12-23). Set it to false if the sensor is
+# unplugged; with no sensor airmon keeps restarting and its scrape target shows as down.
+air_monitor_enabled: true
 
 # AdGuard Home: DNS ad and tracker blocking for devices on the tailnet (ADR-0005).
 adguard_home_enabled: true

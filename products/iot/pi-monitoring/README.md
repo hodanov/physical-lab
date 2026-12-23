@@ -166,8 +166,9 @@ tailscale serve status
 ## 部屋の空気（Air Monitor）
 
 同じプレイブックで、Air Monitor の `airmon` を Pi に入れて常に動かす
-（`group_vars` の `air_monitor_enabled`、最初は `false`）。SCD40 をつなぐ前に
-有効にすると、`airmon` が再起動を繰り返して「監視対象に届かない」アラートが出る。
+（`group_vars` の `air_monitor_enabled`、SCD40 をつないだ 2026-12-23 から `true`）。
+センサーを外すときは `false` にする。つないでいないまま有効にすると、`airmon` が
+再起動を繰り返して「監視対象に届かない」アラートが出る。
 
 - `airmon` はプレイブックを流す Mac で Go からビルドして Pi に送る（Mac に
   `mise install` で Go が入っていること）。
