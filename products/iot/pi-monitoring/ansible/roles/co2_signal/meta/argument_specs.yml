@@ -1,24 +1,27 @@
 argument_specs:
   main:
-    short_description: Show the room CO2 on three LEDs (green, yellow, red)
+    short_description: Show the room CO2 as the colour of one RGB LED
     description:
-      - Registers three GPIO pins as kernel LEDs with the Raspberry Pi gpio-led overlay
-        in config.txt. The overlay loads at boot, so the first run needs a reboot.
+      - Turns on the Pi's two hardware PWM channels on GPIO12 (red) and GPIO13 (green)
+        with the pwm-2chan overlay in config.txt, and turns off the analogue audio that
+        shares them. The overlay loads at boot, so the first run needs a reboot.
       - Installs co2_signal.py and a systemd service that reads airmon's /metrics and
-        lights the LED for the latest CO2 reading. Needs the air_monitor role.
+        blends the LED from green through yellow to red. Needs the air_monitor role.
     options:
-      co2_signal_gpio_green:
-        type: int
-        default: 17
-        description: BCM GPIO number of the green LED (physical pin 11).
-      co2_signal_gpio_yellow:
-        type: int
-        default: 27
-        description: BCM GPIO number of the yellow LED (physical pin 13).
-      co2_signal_gpio_red:
-        type: int
-        default: 22
-        description: BCM GPIO number of the red LED (physical pin 15).
+      co2_signal_pwm_chip:
+        type: str
+        default: /sys/class/pwm/pwmchip0
+        description: sysfs directory of the PWM chip that pwm-2chan creates.
+      co2_signal_red_gain:
+        type: float
+        default: 1.0
+        description: Brightness of the red part at full red, from 0 to 1.
+      co2_signal_green_gain:
+        type: float
+        default: 0.6
+        description:
+          - Brightness of the green part at full green, from 0 to 1. Green looks brighter
+            than red at the same current, so lower it until yellow looks yellow.
       co2_signal_metrics_url:
         type: str
         default: http://127.0.0.1:9101/metrics

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 import co2_signal
-from co2_signal import Leds, Light, Reading, fetch_reading, main, next_light, run
+from co2_signal import Color, Led, Reading, current_color, fetch_reading, main, run
 
 _METRICS = """# HELP air_co2_ppm CO2 concentration from the SCD40.
 # TYPE air_co2_ppm gauge
@@ -22,7 +22,7 @@ air_temperature_celsius 19.5
 air_last_reading_timestamp_seconds 1.798530300123e+09
 """
 
-_LED_NAMES = ("co2-green", "co2-yellow", "co2-red")
+_URL = "http://127.0.0.1:9101/metrics"
 
 
 class _FakeResponse(io.BytesIO):
@@ -30,13 +30,11 @@ class _FakeResponse(io.BytesIO):
         return self
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, *bodies: str) -> None:
-    pending = list(bodies)
-
+def _serve(monkeypatch: pytest.MonkeyPatch, body: str) -> None:
     def fake_urlopen(url: str, timeout: float) -> _FakeResponse:
-        assert url.startswith("http://127.0.0.1:")
+        assert url == _URL
         assert timeout > 0
-        return _FakeResponse(pending.pop(0).encode())
+        return _FakeResponse(body.encode())
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
 
@@ -48,58 +46,52 @@ def _fail(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
 
 
+def _export(chip: Path, channel: int) -> None:
+    channel_dir = chip / f"pwm{channel}"
+    channel_dir.mkdir()
+    for name, value in (("period", "0"), ("duty_cycle", "0"), ("enable", "0")):
+        (channel_dir / name).write_text(value)
+
+
 @pytest.fixture
-def leds_dir(tmp_path: Path) -> Path:
-    for name in _LED_NAMES:
-        (tmp_path / name).mkdir()
-        (tmp_path / name / "brightness").write_text("0")
-        (tmp_path / name / "trigger").write_text("none")
+def chip(tmp_path: Path) -> Path:
+    (tmp_path / "export").write_text("")
+    _export(tmp_path, 0)
+    _export(tmp_path, 1)
     return tmp_path
 
 
-def _lit(leds_dir: Path) -> dict[str, str]:
-    return {name: (leds_dir / name / "brightness").read_text() for name in _LED_NAMES}
+def _duty(chip: Path, channel: int) -> int:
+    return int((chip / f"pwm{channel}" / "duty_cycle").read_text())
 
 
 @pytest.mark.parametrize(
-    ("co2_ppm", "light"),
+    ("co2_ppm", "red", "green"),
     [
-        (420, Light.GREEN),
-        (799, Light.GREEN),
-        (800, Light.YELLOW),
-        (999, Light.YELLOW),
-        (1000, Light.RED),
-        (2500, Light.RED),
+        (420, 0.0, 1.0),
+        (600, 0.0, 1.0),
+        (700, 0.5, 1.0),
+        (800, 1.0, 1.0),
+        (900, 1.0, 0.5),
+        (1000, 1.0, 0.0),
+        (2500, 1.0, 0.0),
     ],
 )
-def test_thresholds_from_green(co2_ppm: float, light: Light) -> None:
-    assert Light.for_co2(co2_ppm, Light.GREEN) is light
+def test_colour_moves_from_green_through_yellow_to_red(
+    co2_ppm: float, red: float, green: float
+) -> None:
+    color = Color.for_co2(co2_ppm)
+
+    assert (color.red, color.green) == pytest.approx((red, green))
 
 
-@pytest.mark.parametrize(
-    ("previous", "co2_ppm", "light"),
-    [
-        (Light.RED, 960, Light.RED),
-        (Light.RED, 949, Light.YELLOW),
-        (Light.RED, 740, Light.GREEN),
-        (Light.YELLOW, 760, Light.YELLOW),
-        (Light.YELLOW, 749, Light.GREEN),
-        (Light.YELLOW, 1000, Light.RED),
-        (Light.GREEN, 960, Light.YELLOW),
-    ],
-)
-def test_falling_back_waits_50_ppm(previous: Light, co2_ppm: float, light: Light) -> None:
-    assert Light.for_co2(co2_ppm, previous) is light
-
-
-def test_no_reading_blinks_the_yellow_led() -> None:
-    assert Light.NO_READING.led_name == Light.YELLOW.led_name == "co2-yellow"
+def test_colour_level_out_of_range_is_rejected() -> None:
+    with pytest.raises(ValueError, match="green level out of range"):
+        Color(0.0, 1.5)
 
 
 def test_parse_reads_co2_and_reading_time() -> None:
-    reading = Reading.parse(_METRICS)
-
-    assert reading == Reading(812.0, 1798530300.123)
+    assert Reading.parse(_METRICS) == Reading(812.0, 1798530300.123)
 
 
 def test_parse_without_co2_is_rejected() -> None:
@@ -107,116 +99,127 @@ def test_parse_without_co2_is_rejected() -> None:
         Reading.parse("air_last_reading_timestamp_seconds 1\n")
 
 
-def test_old_reading_counts_as_none() -> None:
+def test_reading_older_than_two_minutes_is_stale() -> None:
     reading = Reading(500.0, 1000.0)
 
-    assert reading.light(1120.0, Light.GREEN) is Light.GREEN
-    assert reading.light(1121.0, Light.GREEN) is Light.NO_READING
+    assert reading.is_fresh(1120.0)
+    assert not reading.is_fresh(1121.0)
 
 
 def test_fetch_reading_parses_the_response(monkeypatch: pytest.MonkeyPatch) -> None:
     _serve(monkeypatch, _METRICS)
 
-    assert fetch_reading("http://127.0.0.1:9101/metrics").co2_ppm == 812.0
+    assert fetch_reading(_URL).co2_ppm == 812.0
 
 
-def test_unreachable_airmon_means_no_reading(
+def test_fresh_reading_picks_its_colour(monkeypatch: pytest.MonkeyPatch) -> None:
+    _serve(monkeypatch, _METRICS)
+    monkeypatch.setattr(time, "time", lambda: 1798530305.0)
+
+    assert current_color(_URL) == Color.for_co2(812.0)
+
+
+def test_stale_reading_has_no_colour(monkeypatch: pytest.MonkeyPatch) -> None:
+    _serve(monkeypatch, _METRICS)
+    monkeypatch.setattr(time, "time", lambda: 1798530500.0)
+
+    assert current_color(_URL) is None
+
+
+def test_unreachable_airmon_has_no_colour(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _fail(monkeypatch)
 
-    assert next_light("http://127.0.0.1:9101/metrics", Light.GREEN) is Light.NO_READING
+    assert current_color(_URL) is None
     assert "connection refused" in capsys.readouterr().err
 
 
-def test_empty_metrics_mean_no_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_empty_metrics_have_no_colour(monkeypatch: pytest.MonkeyPatch) -> None:
     _serve(monkeypatch, "")
 
-    assert next_light("http://127.0.0.1:9101/metrics", Light.GREEN) is Light.NO_READING
+    assert current_color(_URL) is None
 
 
-def test_fresh_reading_picks_its_light(monkeypatch: pytest.MonkeyPatch) -> None:
-    _serve(monkeypatch, _METRICS)
-    monkeypatch.setattr(time, "time", lambda: 1798530305.0)
+def test_show_sets_period_duty_and_enable(chip: Path) -> None:
+    Led(chip).show(Color(1.0, 0.5))
 
-    assert next_light("http://127.0.0.1:9101/metrics", Light.GREEN) is Light.YELLOW
-
-
-@pytest.mark.parametrize("light", [Light.GREEN, Light.YELLOW, Light.RED])
-def test_show_lights_only_one_led(leds_dir: Path, light: Light) -> None:
-    Leds(leds_dir).show(light)
-
-    lit = _lit(leds_dir)
-    assert lit.pop(light.led_name) == "1"
-    assert set(lit.values()) == {"0"}
-    assert {(leds_dir / name / "trigger").read_text() for name in _LED_NAMES} == {"none"}
+    for channel in (0, 1):
+        assert (chip / f"pwm{channel}" / "period").read_text() == "1000000"
+        assert (chip / f"pwm{channel}" / "enable").read_text() == "1"
+    assert _duty(chip, 0) == 1_000_000
+    assert _duty(chip, 1) == round(1_000_000 * 0.5**2.2)
 
 
-def test_show_no_reading_blinks_yellow(leds_dir: Path) -> None:
-    Leds(leds_dir).show(Light.NO_READING)
+def test_gains_scale_each_part(chip: Path) -> None:
+    Led(chip, red_gain=0.5, green_gain=2.0).show(Color(1.0, 1.0))
 
-    yellow = leds_dir / "co2-yellow"
-    assert (yellow / "trigger").read_text() == "timer"
-    assert (yellow / "delay_on").read_text() == "500"
-    assert (yellow / "delay_off").read_text() == "500"
-    assert _lit(leds_dir)["co2-green"] == _lit(leds_dir)["co2-red"] == "0"
+    assert _duty(chip, 0) == round(1_000_000 * 0.5**2.2)
+    assert _duty(chip, 1) == 1_000_000
 
 
-def test_show_no_reading_keeps_yellow_lit_without_a_timer_trigger(
-    leds_dir: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_show_exports_a_channel_that_is_not_exported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    (tmp_path / "export").write_text("")
+    exported: list[str] = []
     write_text = Path.write_text
 
-    def reject_timer(path: Path, text: str) -> int:
-        if text == "timer":
-            raise OSError(22, "Invalid argument")
+    def kernel_write(path: Path, text: str) -> int:
+        if path == tmp_path / "export":
+            exported.append(text)
+            _export(tmp_path, int(text))
+            return len(text)
         return write_text(path, text)
 
-    monkeypatch.setattr(Path, "write_text", reject_timer)
+    monkeypatch.setattr(Path, "write_text", kernel_write)
 
-    Leds(leds_dir).show(Light.NO_READING)
+    Led(tmp_path).show(Color(0.0, 1.0))
 
-    assert _lit(leds_dir) == {"co2-green": "0", "co2-yellow": "1", "co2-red": "0"}
-    assert "stays lit" in capsys.readouterr().err
-
-
-def test_show_after_blinking_stops_the_timer(leds_dir: Path) -> None:
-    leds = Leds(leds_dir)
-    leds.show(Light.NO_READING)
-
-    leds.show(Light.GREEN)
-
-    assert (leds_dir / "co2-yellow" / "trigger").read_text() == "none"
-    assert _lit(leds_dir) == {"co2-green": "1", "co2-yellow": "0", "co2-red": "0"}
+    assert exported == ["0", "1"]
+    assert _duty(tmp_path, 0) == 0
+    assert _duty(tmp_path, 1) == 1_000_000
 
 
-def test_run_keeps_the_last_reading_light_and_turns_leds_off_when_stopped(
-    monkeypatch: pytest.MonkeyPatch, leds_dir: Path
+def test_turn_off_sets_both_duties_to_zero(chip: Path) -> None:
+    led = Led(chip)
+    led.show(Color(1.0, 1.0))
+
+    led.turn_off()
+
+    assert _duty(chip, 0) == _duty(chip, 1) == 0
+
+
+def test_run_blinks_yellow_without_a_reading_and_turns_off_when_stopped(
+    monkeypatch: pytest.MonkeyPatch, chip: Path
 ) -> None:
     stop = threading.Event()
-    lights = iter([Light.RED, Light.NO_READING, Light.YELLOW])
-    previous_seen: list[Light] = []
+    shown: list[Color] = []
+    colors = iter([None, None, Color.for_co2(1000.0)])
 
-    def fake_next_light(_url: str, previous: Light) -> Light:
-        previous_seen.append(previous)
-        light = next(lights)
-        if light is Light.YELLOW:
+    def fake_current_color(_url: str) -> Color | None:
+        return next(colors)
+
+    def recording_wait(_self: threading.Event, _timeout: float) -> bool:
+        shown.append(Color(_duty(chip, 0) / 1_000_000, _duty(chip, 1) / 1_000_000))
+        if len(shown) == 3:
             stop.set()
-        return light
+        return stop.is_set()
 
-    monkeypatch.setattr(co2_signal, "next_light", fake_next_light)
+    monkeypatch.setattr(co2_signal, "current_color", fake_current_color)
+    monkeypatch.setattr(threading.Event, "wait", recording_wait)
 
-    run("http://127.0.0.1:9101/metrics", Leds(leds_dir), 0.0, stop)
+    run(_URL, Led(chip), 0.0, stop)
 
-    assert previous_seen == [Light.GREEN, Light.RED, Light.RED]
-    assert set(_lit(leds_dir).values()) == {"0"}
+    assert shown == [Color(1.0, 1.0), Color(0.0, 0.0), Color(1.0, 0.0)]
+    assert _duty(chip, 0) == _duty(chip, 1) == 0
 
 
-def test_main_reports_missing_leds(
+def test_main_reports_a_missing_pwm_chip(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _fail(monkeypatch)
     monkeypatch.setattr(signal, "signal", lambda *_: None)
 
-    assert main(["--leds-dir", str(tmp_path), "--interval-s", "0"]) == 1
-    assert "cannot drive the LEDs" in capsys.readouterr().err
+    assert main(["--pwm-chip", str(tmp_path / "pwmchip0"), "--interval-s", "0"]) == 1
+    assert "cannot drive the LED" in capsys.readouterr().err

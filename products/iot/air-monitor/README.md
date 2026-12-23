@@ -21,7 +21,7 @@
   （[ADR-0002](docs/adr/0002-reuse-pi-monitoring-prometheus-grafana.md)）
 - 換気の合図: CO2 が 1000 ppm 以上のまま 5 分たつとアラート「RoomCo2High」が出る。
   スマホへの通知は pi-monitoring に Alertmanager と ntfy を足すときに入れる
-- 机の上の信号機: CO2 を緑・黄・赤の LED で見せる。部品・配線・作り方は
+- 机の上の信号機: CO2 をフルカラー LED 1 個の色（緑→黄→赤）で見せる。部品・配線・作り方は
   [CO2 信号機](docs/co2-signal.md)
 
 ## 配線

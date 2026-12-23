@@ -5,16 +5,15 @@
     fail_msg: The CO2 signal reads airmon; set air_monitor_enabled to true as well.
     quiet: true
 
-- name: Register the LEDs with the gpio-led overlay
+- name: Turn on the hardware PWM on GPIO12 and GPIO13
   ansible.builtin.blockinfile:
     path: "{{ co2_signal_boot_config }}"
     marker: "# {mark} physical-lab co2_signal"
     block: |
       [all]
-      dtoverlay=gpio-led,gpio={{ co2_signal_gpio_green }},label=co2-green
-      dtoverlay=gpio-led,gpio={{ co2_signal_gpio_yellow }},label=co2-yellow
-      dtoverlay=gpio-led,gpio={{ co2_signal_gpio_red }},label=co2-red
-  notify: Ask for a reboot to load the LED overlay
+      dtparam=audio=off
+      dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
+  notify: Ask for a reboot to load the PWM overlay
 
 - name: Create the collector directory
   ansible.builtin.file:

@@ -4,8 +4,8 @@
     state: restarted
     daemon_reload: true
 
-- name: Ask for a reboot to load the LED overlay
+- name: Ask for a reboot to load the PWM overlay
   ansible.builtin.debug:
     msg: >-
-      The LED overlay in {{ co2_signal_boot_config }} changed. Reboot the Pi with `sudo reboot`;
-      the CO2 signal starts once /sys/class/leds/co2-green exists.
+      The PWM overlay in {{ co2_signal_boot_config }} changed. Reboot the Pi with `sudo reboot`;
+      the CO2 signal starts once {{ co2_signal_pwm_chip }} exists.

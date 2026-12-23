@@ -1,14 +1,15 @@
 #!/usr/bin/python3
-"""Show the room CO2 on three LEDs: green, yellow, red.
+"""Show the room CO2 as the colour of one RGB LED, from green through yellow to red.
 
-Reads the air monitor's ``airmon`` metrics every few seconds and lights the LED that matches the
-latest CO2 reading. The LEDs are kernel LEDs registered by the Raspberry Pi ``gpio-led`` overlay
-as ``co2-green``, ``co2-yellow``, and ``co2-red`` under ``/sys/class/leds``. When ``airmon`` has
-no fresh reading, the yellow LED blinks.
+Reads the air monitor's ``airmon`` metrics every few seconds and sets the red and green parts of
+a common-anode RGB LED with the Pi's two hardware PWM channels (``/sys/class/pwm``). The colour
+moves smoothly with the CO2: green up to 600 ppm, yellow at 800 ppm, red from 1000 ppm. When
+``airmon`` has no fresh reading, the LED blinks yellow.
 """
 
 import argparse
 import http.client
+import itertools
 import re
 import signal
 import sys
@@ -16,43 +17,40 @@ import threading
 import time
 import urllib.request
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 from types import FrameType
 
 
-class Light(Enum):
-    """What the signal shows."""
+@dataclass(frozen=True, slots=True)
+class Color:
+    """How bright the red and green parts of the LED look, each from 0 to 1."""
 
-    GREEN = "green"
-    YELLOW = "yellow"
-    RED = "red"
-    NO_READING = "no-reading"
+    red: float
+    green: float
 
-    @property
-    def led_name(self) -> str:
-        """The kernel LED this light uses; with no reading, the yellow one blinks."""
-        color = Light.YELLOW if self is Light.NO_READING else self
-        return f"co2-{color.value}"
+    def __post_init__(self) -> None:
+        for name, level in (("red", self.red), ("green", self.green)):
+            if not 0 <= level <= 1:
+                raise ValueError(f"{name} level out of range: {level}")
 
     @classmethod
-    def for_co2(cls, co2_ppm: float, previous: "Light") -> "Light":
-        """The light for a reading, falling back a step only 50 ppm below each threshold."""
-        hysteresis_ppm = 50
-        red_at_ppm = 1000
-        yellow_at_ppm = 800
-        if previous is cls.RED:
-            red_at_ppm -= hysteresis_ppm
-        if previous in {cls.RED, cls.YELLOW}:
-            yellow_at_ppm -= hysteresis_ppm
-        if co2_ppm >= red_at_ppm:
-            return cls.RED
-        if co2_ppm >= yellow_at_ppm:
-            return cls.YELLOW
-        return cls.GREEN
+    def for_co2(cls, co2_ppm: float) -> "Color":
+        """Green to 600 ppm, yellow at 800 ppm, red from 1000 ppm, blended in between."""
+        stops = ((600.0, cls(0.0, 1.0)), (800.0, cls(1.0, 1.0)), (1000.0, cls(1.0, 0.0)))
+        if co2_ppm <= stops[0][0]:
+            return stops[0][1]
+        for (low_ppm, low), (high_ppm, high) in itertools.pairwise(stops):
+            if co2_ppm <= high_ppm:
+                share = (co2_ppm - low_ppm) / (high_ppm - low_ppm)
+                return cls(
+                    low.red + (high.red - low.red) * share,
+                    low.green + (high.green - low.green) * share,
+                )
+        return stops[-1][1]
 
 
-_COLORS = (Light.GREEN, Light.YELLOW, Light.RED)
+_YELLOW = Color(1.0, 1.0)
+_OFF = Color(0.0, 0.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,46 +71,40 @@ class Reading:
         except KeyError as missing:
             raise ValueError(f"airmon metrics lack {missing}") from None
 
-    def light(self, now_s: float, previous: Light) -> Light:
-        """The light to show at ``now_s``; a reading older than two minutes counts as none."""
+    def is_fresh(self, now_s: float) -> bool:
+        """Whether the sensor took the reading in the last two minutes."""
         max_age_s = 120
-        if now_s - self.read_at_s > max_age_s:
-            return Light.NO_READING
-        return Light.for_co2(self.co2_ppm, previous)
+        return now_s - self.read_at_s <= max_age_s
 
 
 @dataclass(frozen=True, slots=True)
-class Leds:
-    """The three kernel LEDs under a ``/sys/class/leds`` directory."""
+class Led:
+    """The RGB LED on two channels of a ``/sys/class/pwm`` chip: red on 0, green on 1."""
 
-    root: Path
+    chip: Path
+    red_gain: float = 1.0
+    green_gain: float = 1.0
 
-    def show(self, light: Light) -> None:
-        """Turn on only the LED for ``light``; with no reading, blink yellow if the kernel can."""
-        for led in _COLORS:
-            self._set(led.led_name, trigger="none", brightness=led.led_name == light.led_name)
-        if light is Light.NO_READING:
-            self._blink(light.led_name)
+    def show(self, color: Color) -> None:
+        """Set both channels so the LED looks like ``color``, correcting for the eye's response."""
+        gamma = 2.2
+        for channel, level in ((0, color.red * self.red_gain), (1, color.green * self.green_gain)):
+            self._set_duty(channel, min(level, 1.0) ** gamma)
 
     def turn_off(self) -> None:
-        """Turn every LED off."""
-        for led in _COLORS:
-            self._set(led.led_name, trigger="none", brightness=False)
+        """Turn both channels off."""
+        self.show(_OFF)
 
-    def _blink(self, name: str) -> None:
-        led_dir = self.root / name
-        try:
-            (led_dir / "trigger").write_text("timer")
-        except OSError as error:
-            print(f"co2_signal: {name} stays lit, no timer trigger: {error}", file=sys.stderr)
-            return
-        (led_dir / "delay_on").write_text("500")
-        (led_dir / "delay_off").write_text("500")
-
-    def _set(self, name: str, *, trigger: str, brightness: bool) -> None:
-        led_dir = self.root / name
-        (led_dir / "trigger").write_text(trigger)
-        (led_dir / "brightness").write_text("1" if brightness else "0")
+    def _set_duty(self, channel: int, duty: float) -> None:
+        period_ns = 1_000_000
+        channel_dir = self.chip / f"pwm{channel}"
+        if not channel_dir.exists():
+            (self.chip / "export").write_text(str(channel))
+        if (channel_dir / "period").read_text().strip() != str(period_ns):
+            (channel_dir / "duty_cycle").write_text("0")
+            (channel_dir / "period").write_text(str(period_ns))
+        (channel_dir / "duty_cycle").write_text(str(round(period_ns * duty)))
+        (channel_dir / "enable").write_text("1")
 
 
 def fetch_reading(metrics_url: str) -> Reading:
@@ -123,39 +115,50 @@ def fetch_reading(metrics_url: str) -> Reading:
     return Reading.parse(body.decode())
 
 
-def next_light(metrics_url: str, previous: Light) -> Light:
-    """The light to show now, or ``NO_READING`` when airmon cannot be read."""
+def current_color(metrics_url: str) -> Color | None:
+    """The colour for airmon's latest reading, or ``None`` when there is no fresh one."""
     try:
         reading = fetch_reading(metrics_url)
     except (OSError, http.client.HTTPException, ValueError, UnicodeDecodeError) as error:
         print(f"co2_signal: {error}", file=sys.stderr)
-        return Light.NO_READING
-    return reading.light(time.time(), previous)
+        return None
+    if not reading.is_fresh(time.time()):
+        return None
+    return Color.for_co2(reading.co2_ppm)
 
 
-def run(metrics_url: str, leds: Leds, interval_s: float, stop: threading.Event) -> None:
-    """Update the LEDs every ``interval_s`` until ``stop`` is set, then turn them off."""
-    shown: Light | None = None
-    previous = Light.GREEN
+def run(metrics_url: str, led: Led, interval_s: float, stop: threading.Event) -> None:
+    """Update the LED every ``interval_s`` until ``stop`` is set, then turn it off.
+
+    Without a fresh reading the LED blinks yellow, half a second on and half off.
+    """
+    blink_s = 0.5
+    next_read_s = time.monotonic()
+    color: Color | None = None
+    blink_on = False
     try:
         while not stop.is_set():
-            light = next_light(metrics_url, previous)
-            if light is not shown:
-                leds.show(light)
-                shown = light
-            if light is not Light.NO_READING:
-                previous = light
-            stop.wait(interval_s)
+            if time.monotonic() >= next_read_s:
+                color = current_color(metrics_url)
+                next_read_s = time.monotonic() + interval_s
+            if color is None:
+                blink_on = not blink_on
+                led.show(_YELLOW if blink_on else _OFF)
+            else:
+                led.show(color)
+            stop.wait(blink_s)
     finally:
-        leds.turn_off()
+        led.turn_off()
 
 
 def main(argv: list[str] | None = None) -> int:
     """Run until SIGTERM or Ctrl-C."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--metrics-url", default="http://127.0.0.1:9101/metrics")
-    parser.add_argument("--leds-dir", type=Path, default=Path("/sys/class/leds"))
+    parser.add_argument("--pwm-chip", type=Path, default=Path("/sys/class/pwm/pwmchip0"))
     parser.add_argument("--interval-s", type=float, default=5.0)
+    parser.add_argument("--red-gain", type=float, default=1.0)
+    parser.add_argument("--green-gain", type=float, default=1.0)
     args = parser.parse_args(argv)
 
     stop = threading.Event()
@@ -165,10 +168,11 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
+    led = Led(args.pwm_chip, args.red_gain, args.green_gain)
     try:
-        run(args.metrics_url, Leds(args.leds_dir), args.interval_s, stop)
+        run(args.metrics_url, led, args.interval_s, stop)
     except OSError as error:
-        print(f"co2_signal: cannot drive the LEDs: {error}", file=sys.stderr)
+        print(f"co2_signal: cannot drive the LED: {error}", file=sys.stderr)
         return 1
     return 0
 
