@@ -5,20 +5,22 @@
 
 ## Status
 
-部品を注文済み（2026-12-19、スイッチサイエンス）。最初のマイルストーン（M1）として、センサーの
-値をターミナルに表示する Go の CLI（`software/`）を作成済み。実機での動作確認、
-データ保存、通知、ダッシュボードは未着手。
+部品は 2026-12-22 にスイッチサイエンスから発送済み。センサーの値をターミナルに
+表示する Go の CLI（`software/`、M1）と、Pi で常に動かして Prometheus と Grafana に
+出す仕組み（M2・M3）を作成済み。実機での動作確認とスマホへの通知はまだ。
 
 ## 仕様
 
 - 本体: Raspberry Pi 3 Model B+（RAM 1GB）+ Raspberry Pi OS Lite (64-bit, trixie)
 - センサー: M5Stack の CO2 ユニット（Sensirion SCD40、光音響 NDIR）。CO2・温度・湿度を I2C で読む
   （部品は [BOM](bom/parts.md)）
-- ソフトウェア: Go の常駐プログラム `airmon`。5 秒ごとに読み取る
-  （[ADR-0001](docs/adr/0001-go-daemon-sqlite-ntfy.md)）
-- 通知: CO2 が 1000 ppm を 5 分続けて超えたら ntfy でスマホへ通知し、800 ppm を
-  下回ったら解除する。同じ通知は 30 分に 1 回まで（M2）
-- 表示: Pi 上の小さな Web ダッシュボード。Tailscale 経由でだけ見る（M3）
+- ソフトウェア: Go の常駐プログラム `airmon`。5 秒ごとに読み取り、最新の値を
+  `127.0.0.1:9101/metrics` で出す
+- 記録と表示: Pi で動いている pi-monitoring の Prometheus に取り込み、Grafana の
+  「部屋の空気」ダッシュボードで外の天気と並べて見る。Tailscale 経由でだけ見る
+  （[ADR-0002](docs/adr/0002-reuse-pi-monitoring-prometheus-grafana.md)）
+- 換気の合図: CO2 が 1000 ppm 以上のまま 5 分たつとアラート「RoomCo2High」が出る。
+  スマホへの通知は pi-monitoring に Alertmanager と ntfy を足すときに入れる
 
 ## 配線
 
@@ -94,11 +96,38 @@ go test -race -cover ./...
 
 これらは Pi に SCD40 をつないで `airmon` を動かして確かめる。
 
+## Pi で常に動かす
+
+Pi への導入は pi-monitoring のプレイブックがする（[Pi Monitoring の README](../pi-monitoring/README.md)
+の「部屋の空気」）。`airmon` を systemd のサービスとして動かし、`127.0.0.1:9101/metrics`
+の値を Prometheus が取り込み、Grafana の「部屋の空気」ダッシュボードに出す。
+CO2 が 1000 ppm 以上のまま 5 分たつと、アラート「RoomCo2High」が出る。
+
+```sh
+airmon -bus /dev/i2c-1 -listen 127.0.0.1:9101 -print=false
+```
+
+## 部品が届いた日のチェックリスト
+
+1. Pi をシャットダウンする（`sudo shutdown -h now`）。新しい 5V/3A アダプターに
+   差し替える。
+2. 電源を抜いたまま、上の「配線」のとおり 4 本つなぐ。赤は 2 番（5V）。
+3. テスターがあれば、ユニットだけに 5V をつないだ状態で SDA（黄）と GND（黒）の間が
+   約 3.3 V なのを確かめる。5 V 近く出たら Pi につながない。
+4. 起動して、電圧不足が消えたかを見る。`vcgencmd get_throttled` が `throttled=0x0`
+   なら OK。Grafana の「Raspberry Pi」でも電源が緑になる。
+5. I2C を有効にして（下の「セットアップ」2）、`i2cdetect -y 1` に `62` が出るのを見る。
+6. `ssh my-rpi ./airmon` で値が 5 秒ごとに出るのを見る（M1 の手順）。息を
+   吹きかけると CO2 が上がる。
+7. `ansible/group_vars/pi_monitoring.yml` の `air_monitor_enabled` を `true` にして
+   プレイブックを流す。Grafana の「部屋の空気」に値が入れば完了。
+
 ## マイルストーン
 
 1. M1: センサーの値をターミナルに表示する（作成済み、実機未確認）
-2. M2: SQLite に 1 分平均を保存し、ntfy で通知する。systemd で常駐させる
-3. M3: Web ダッシュボードでグラフを見る。Tailscale から接続する
+2. M2: systemd で常駐させ、Prometheus に取り込む。CO2 が高いとアラートを出す
+   （作成済み、実機未確認）。スマホへの通知は pi-monitoring の Alertmanager で足す
+3. M3: Grafana の「部屋の空気」ダッシュボードで、外の天気と並べて見る（作成済み）
 
 ## 秘密情報
 

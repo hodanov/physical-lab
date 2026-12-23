@@ -1,0 +1,20 @@
+groups:
+  - name: air-monitor
+    rules:
+      - alert: RoomCo2High
+        expr: air_co2_ppm >= 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 部屋の CO2 が高い。換気して
+          description: 部屋の CO2 が 1000 ppm 以上の状態が5分続いている（いま {{ $value }} ppm）。窓を開けるか換気扇を回す。
+
+      - alert: AirMonitorStale
+        expr: time() - air_last_reading_timestamp_seconds > 120
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 部屋の空気の読み取りが止まっている
+          description: airmon が2分以上 SCD40 の値を読めていない。センサーの配線と air-monitor サービスのログを確認する。

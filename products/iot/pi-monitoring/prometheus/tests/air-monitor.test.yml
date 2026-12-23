@@ -1,0 +1,51 @@
+rule_files:
+  - ../rules/air-monitor.yml
+
+evaluation_interval: 15s
+
+tests:
+  # a short spike over 1000 ppm stays quiet; five minutes over fires
+  - interval: 1m
+    input_series:
+      - series: 'air_co2_ppm{instance="127.0.0.1:9101", job="air_monitor"}'
+        values: "800 1100 900 1000 1000 1050 1100 1200 1200 1200"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: RoomCo2High
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: RoomCo2High
+        exp_alerts: []
+      - eval_time: 8m30s
+        alertname: RoomCo2High
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: 127.0.0.1:9101
+              job: air_monitor
+            exp_annotations:
+              summary: 部屋の CO2 が高い。換気して
+              description: 部屋の CO2 が 1000 ppm 以上の状態が5分続いている（いま 1200 ppm）。窓を開けるか換気扇を回す。
+
+  # readings every 5 seconds keep it quiet; once they stop it fires after the grace period
+  - interval: 15s
+    input_series:
+      - series: 'air_last_reading_timestamp_seconds{instance="127.0.0.1:9101", job="air_monitor"}'
+        values: "0+15x20 300x40"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AirMonitorStale
+        exp_alerts: []
+      - eval_time: 8m45s
+        alertname: AirMonitorStale
+        exp_alerts: []
+      - eval_time: 9m30s
+        alertname: AirMonitorStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: 127.0.0.1:9101
+              job: air_monitor
+            exp_annotations:
+              summary: 部屋の空気の読み取りが止まっている
+              description: airmon が2分以上 SCD40 の値を読めていない。センサーの配線と air-monitor サービスのログを確認する。

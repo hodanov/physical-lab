@@ -68,6 +68,8 @@ func (f *fakeSensor) Read() (scd4x.Measurement, error) {
 	return m, nil
 }
 
+func ignoreReading(time.Time, scd4x.Measurement) {}
+
 var fixedNow = func() time.Time {
 	return time.Date(2026, 12, 20, 9, 30, 0, 0, time.UTC)
 }
@@ -101,7 +103,7 @@ func TestMonitorPrintsReadingsAndStopsOnCancel(t *testing.T) {
 	}
 	var out bytes.Buffer
 
-	err := monitor(ctx, s, ticks(3), &out, fixedNow)
+	err := monitor(ctx, s, ticks(3), fixedNow, readingHandler(true, &out, &metrics{}))
 	if err != nil {
 		t.Fatalf("monitor() = %v, want nil", err)
 	}
@@ -111,14 +113,14 @@ func TestMonitorPrintsReadingsAndStopsOnCancel(t *testing.T) {
 		t.Errorf("calls = %v, want %v", s.calls, want)
 	}
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	if len(lines) != 3 {
-		t.Fatalf("got %d lines, want 3:\n%s", len(lines), out.String())
+	if len(lines) != 2 {
+		t.Fatalf("got %d lines, want 2:\n%s", len(lines), out.String())
 	}
-	if strings.Contains(lines[1], "換気") {
-		t.Errorf("612 ppm line has a ventilation hint: %q", lines[1])
+	if strings.Contains(lines[0], "換気") {
+		t.Errorf("612 ppm line has a ventilation hint: %q", lines[0])
 	}
-	if !strings.Contains(lines[2], "CO2 1200 ppm") || !strings.HasSuffix(lines[2], "換気して!") {
-		t.Errorf("1200 ppm line = %q, want CO2 and a ventilation hint", lines[2])
+	if !strings.Contains(lines[1], "CO2 1200 ppm") || !strings.HasSuffix(lines[1], "換気して!") {
+		t.Errorf("1200 ppm line = %q, want CO2 and a ventilation hint", lines[1])
 	}
 }
 
@@ -127,7 +129,7 @@ func TestMonitorStopsSensorWhenCancelledBeforeAnyReading(t *testing.T) {
 	cancel()
 	s := &fakeSensor{}
 
-	if err := monitor(ctx, s, ticks(0), &bytes.Buffer{}, fixedNow); err != nil {
+	if err := monitor(ctx, s, ticks(0), fixedNow, ignoreReading); err != nil {
 		t.Fatalf("monitor() = %v, want nil", err)
 	}
 	want := []string{"stop", "start", "stop"}
@@ -177,7 +179,7 @@ func TestMonitorErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := monitor(context.Background(), tt.sensor, ticks(1), &bytes.Buffer{}, fixedNow)
+			err := monitor(context.Background(), tt.sensor, ticks(1), fixedNow, ignoreReading)
 			for _, want := range tt.wantErrs {
 				if !errors.Is(err, want) {
 					t.Errorf("monitor() = %v, want it to wrap %v", err, want)
@@ -196,7 +198,7 @@ func TestMonitorReportsStopErrorAfterCancel(t *testing.T) {
 	errStop := errors.New("stop failed")
 	s := &fakeSensor{stopErrs: []error{nil, errStop}}
 
-	if err := monitor(ctx, s, ticks(0), &bytes.Buffer{}, fixedNow); !errors.Is(err, errStop) {
+	if err := monitor(ctx, s, ticks(0), fixedNow, ignoreReading); !errors.Is(err, errStop) {
 		t.Fatalf("monitor() = %v, want %v", err, errStop)
 	}
 }

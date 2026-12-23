@@ -1,0 +1,6 @@
+# Deployed to /etc/prometheus/pi-monitoring/scrape.d/ by the air_monitor role, only when
+# air_monitor_enabled is true. airmon serves its latest SCD40 reading here.
+scrape_configs:
+  - job_name: air_monitor
+    static_configs:
+      - targets: ["127.0.0.1:9101"]

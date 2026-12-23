@@ -1,0 +1,32 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Air monitor: read CO2, temperature, and humidity from the SCD40
+Documentation=https://github.com/hodanov/physical-lab/tree/main/products/iot/air-monitor
+# A loose wire makes airmon exit; keep retrying instead of giving up after a few starts.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/libexec/pi-monitoring/airmon -bus {{ air_monitor_bus }} -listen {{ air_monitor_listen }} -print=false
+Restart=always
+RestartSec=10s
+DynamicUser=true
+SupplementaryGroups=i2c
+# Only the I2C bus; no other device node is visible.
+DevicePolicy=closed
+DeviceAllow={{ air_monitor_bus }} rw
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

@@ -3,7 +3,8 @@
 Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッシュボードで
 見るための監視一式。電源の電圧低下、SoC 温度、CPU 制限、メモリ、microSD、
 ネットワークをひと目で見られて、異常があればアラートとして出る。外の天気
-（気温・湿度・気圧・風）も取り込み、Air Monitor の部屋の空気と並べられるようにする。
+（気温・湿度・気圧・風）と、Air Monitor が測る部屋の CO2・室温・湿度も取り込み、
+並べて見られる。
 
 ## Status
 
@@ -20,7 +21,8 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
  │                                                    ▼          │
  │                     node_exporter 127.0.0.1:9100 ◀─ OS の値    │
  │                                │                               │
- │                                ▼                               │
+ │ SCD40 ─I2C▶ airmon 127.0.0.1:9101（5秒ごと）─┐                  │
+ │                                ▼             ▼                  │
  │      Prometheus 127.0.0.1:9090（30日保存・アラートルール）      │
  │                                │                               │
  │                                ▼                               │
@@ -58,6 +60,11 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 - 外のいま: 気温、湿度、絶対湿度、天気、風、データの古さ
 - 外の天気の推移: 気温・体感温度・露点、相対湿度、絶対湿度、気圧、風、降水量、雲量
 
+「部屋の空気」ダッシュボード（Air Monitor を有効にしたときだけ値が入る）:
+
+- 部屋のいま: CO2、室温、湿度、絶対湿度、データの古さ
+- 部屋の空気の推移: CO2（1000 ppm の線つき）、室温と外の気温、部屋と外の絶対湿度、相対湿度
+
 部屋と外の湿り気は、相対湿度ではなく絶対湿度（g/m³）で比べる。外のほうが低ければ、
 換気すると部屋が乾く。天気データは [Open-Meteo](https://open-meteo.com/)
 （CC BY 4.0、日本では気象庁 MSM を元にしたモデル値）。
@@ -78,6 +85,8 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 | HostClockNotSynchronised            | 時刻同期が 15 分止まった             | warning            |
 | ScrapeTargetDown                    | 監視対象に 2 分届かない              | critical           |
 | OutdoorWeatherStale                 | 外の天気が 1 時間取れていない        | warning            |
+| RoomCo2High                         | 部屋の CO2 1000 ppm 以上が 5 分      | warning            |
+| AirMonitorStale                     | 部屋の空気が 2 分読めていない        | warning            |
 
 電源を交換したら Pi を再起動すると、起動後の電圧低下のアラートが消える。
 
@@ -153,6 +162,33 @@ systemctl status outdoor-weather-textfile.timer
 cat /var/lib/prometheus/node-exporter/outdoor_weather.prom
 tailscale serve status
 ```
+
+## 部屋の空気（Air Monitor）
+
+同じプレイブックで、Air Monitor の `airmon` を Pi に入れて常に動かす
+（`group_vars` の `air_monitor_enabled`、最初は `false`）。SCD40 をつなぐ前に
+有効にすると、`airmon` が再起動を繰り返して「監視対象に届かない」アラートが出る。
+
+- `airmon` はプレイブックを流す Mac で Go からビルドして Pi に送る（Mac に
+  `mise install` で Go が入っていること）。
+- I2C がオフなら `raspi-config` でオンにする（再起動は要らない）。
+- `airmon` は systemd のサービス `air-monitor` として、毎回ちがう一時ユーザーで動く。
+  触れるデバイスは I2C バスだけで、`127.0.0.1:9101/metrics` でしか待ち受けない。
+- Prometheus のジョブは `scrape.d/air-monitor.yml` として、有効にしたときだけ置く。
+
+配線と、部品が届いた日の手順は [Air Monitor の README](../air-monitor/README.md) にある。
+
+動作確認（Pi 上）:
+
+```sh
+systemctl status air-monitor
+curl -s http://127.0.0.1:9101/metrics
+```
+
+外す: `sudo systemctl disable --now air-monitor` のあと
+`/etc/systemd/system/air-monitor.service`、`/usr/local/libexec/pi-monitoring/airmon`、
+`/etc/prometheus/pi-monitoring/scrape.d/air-monitor.yml` を消し、`sudo systemctl restart prometheus`。
+`air_monitor_enabled` を `false` に戻す。
 
 ## 広告ブロック（AdGuard Home）
 
@@ -275,10 +311,7 @@ Pi が配布元から取り直し、`gpg` で主鍵の指紋を読んで、決�
 
 ## この先
 
-- スマホ通知: Alertmanager を足し、Air Monitor と同じ ntfy に送る。
-- Air Monitor が `/metrics` を出したら、`prometheus/prometheus.yml` にジョブを足し、
-  CO2 のパネルを加える。「外の天気」ダッシュボードに、部屋と外の気温・絶対湿度を
-  重ねたパネルを足す。
+- スマホ通知: Alertmanager を足し、RoomCo2High（換気して）などを ntfy に送る。
 
 ## 開発
 

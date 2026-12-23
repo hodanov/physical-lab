@@ -1,0 +1,2 @@
+air_monitor_bus: /dev/i2c-1
+air_monitor_listen: 127.0.0.1:9101

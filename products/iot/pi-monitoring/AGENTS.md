@@ -19,6 +19,11 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
   `textfile.py`. Standard library only; they run on the Pi's Python 3.13.
 - `ansible/` — the playbook that installs and configures everything,
   Tailscale included. Signing in to Tailscale (`tailscale up`) stays manual.
+  The `air_monitor` role builds and runs `airmon` from
+  `products/iot/air-monitor/software` when `air_monitor_enabled` is true.
+- `prometheus/scrape.d/` — scrape jobs for optional products; a role installs
+  its own file only when that product is on, so an off product never shows as
+  a down target.
 
 ## Design constraints
 
@@ -40,8 +45,10 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
   release key; keep its self-update off. Never commit its password or hash.
 - Keep memory in mind: the Pi has 1 GB. Do not add containers or a second time
   series database without an ADR.
-- Every `rpi_*` and `outdoor_*` metric in the dashboards and rules must come
-  from a collector; `tests/test_monitoring_config.py` checks this.
+- Every `rpi_*`, `outdoor_*`, and `air_*` metric in the dashboards and rules
+  must come from a collector or from the `metric*` constants in
+  `air-monitor/software/cmd/airmon/metrics.go`;
+  `tests/test_monitoring_config.py` checks this.
 - The weather location comes only from the `PI_MONITORING_WEATHER_*`
   environment variables when the playbook runs. Never commit coordinates,
   place names, or examples near a real home, and never put them in metric
