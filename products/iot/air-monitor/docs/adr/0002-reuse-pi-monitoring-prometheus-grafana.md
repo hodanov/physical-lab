@@ -1,6 +1,6 @@
 # ADR-0002: 記録と表示は pi-monitoring の Prometheus と Grafana に載せる
 
-- 状態: 提案
+- 状態: 承認
 - 日付: 2026-12-23
 
 ## 背景
