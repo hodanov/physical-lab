@@ -27,8 +27,9 @@ const ventilateAt = 1000
 const pollInterval = time.Second
 
 // shutdownTimeout bounds how long the metrics server waits for a scrape in
-// flight when airmon stops.
-const shutdownTimeout = 5 * time.Second
+// flight when airmon stops. After it, open connections are closed. It is a
+// variable so tests can shorten it.
+var shutdownTimeout = 2 * time.Second
 
 // sensor is the part of *scd4x.Sensor that the monitor loop uses.
 type sensor interface {
@@ -120,8 +121,9 @@ func serveMetrics(ctx context.Context, addr string, latest *metrics) (shutdown f
 }
 
 // serve serves latest at /metrics on listener until the returned function
-// is called. Shutting down still waits for a scrape in flight after ctx is
-// cancelled.
+// is called. Shutting down waits up to shutdownTimeout for a scrape in flight,
+// even after ctx is cancelled, and then closes whatever is still open: a
+// connection that never sends a request would otherwise hold it up.
 func serve(ctx context.Context, listener net.Listener, latest *metrics) (shutdown func() error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /metrics", latest)
@@ -133,6 +135,9 @@ func serve(ctx context.Context, listener net.Listener, latest *metrics) (shutdow
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 		defer cancel()
 		err := server.Shutdown(ctx)
+		if errors.Is(err, context.DeadlineExceeded) {
+			err = server.Close()
+		}
 		if serveErr := <-served; !errors.Is(serveErr, http.ErrServerClosed) {
 			err = errors.Join(err, serveErr)
 		}

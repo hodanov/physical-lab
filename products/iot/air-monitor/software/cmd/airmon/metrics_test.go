@@ -120,6 +120,8 @@ func TestServeMetricsOverHTTP(t *testing.T) {
 	latest.record(time.Unix(1, 0), sample)
 	shutdown := serve(t.Context(), listener, latest)
 	url := "http://" + listener.Addr().String()
+	client := &http.Client{Transport: &http.Transport{}}
+	defer client.CloseIdleConnections()
 
 	for _, tt := range []struct {
 		method, path string
@@ -133,10 +135,12 @@ func TestServeMetricsOverHTTP(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := client.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Read to the end so the next request reuses this connection.
+		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
 		if resp.StatusCode != tt.wantStatus {
 			t.Errorf("%s %s = %d, want %d", tt.method, tt.path, resp.StatusCode, tt.wantStatus)
@@ -149,6 +153,39 @@ func TestServeMetricsOverHTTP(t *testing.T) {
 	var dialer net.Dialer
 	if _, err := dialer.DialContext(t.Context(), "tcp", listener.Addr().String()); err == nil {
 		t.Error("server still accepts connections after shutdown")
+	}
+}
+
+// A client that starts a request and never finishes it must not keep airmon
+// from stopping.
+func TestShutdownClosesStalledConnections(t *testing.T) {
+	defer func(d time.Duration) { shutdownTimeout = d }(shutdownTimeout)
+	shutdownTimeout = 50 * time.Millisecond
+
+	var config net.ListenConfig
+	listener, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shutdown := serve(t.Context(), listener, &metrics{})
+	var dialer net.Dialer
+	silent, err := dialer.DialContext(t.Context(), "tcp", listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer silent.Close()
+	if _, err := silent.Write([]byte("GET /metrics HTTP/1.1\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	// Give the server time to accept the connection and start reading it.
+	time.Sleep(100 * time.Millisecond)
+
+	start := time.Now()
+	if err := shutdown(); err != nil {
+		t.Fatalf("shutdown() = %v, want nil", err)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Errorf("shutdown took %v, want about %v", elapsed, shutdownTimeout)
 	}
 }
 
