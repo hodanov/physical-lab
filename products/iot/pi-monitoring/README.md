@@ -60,7 +60,7 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 
 部屋と外の湿り気は、相対湿度ではなく絶対湿度（g/m³）で比べる。外のほうが低ければ、
 換気すると部屋が乾く。天気データは [Open-Meteo](https://open-meteo.com/)
-（CC BY 4.0、日本では気象庁 MSM を元にしたモデル値）。
+（CC BY 4.0、気象庁のモデル `jma_seamless` を指定して取った予報値。日本では MSM）。
 
 ## アラート
 

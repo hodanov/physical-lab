@@ -72,6 +72,7 @@ def test_request_url_sends_coarse_coordinates_and_fixed_units() -> None:
     assert query["longitude"] == ["-98.8"]
     assert query["wind_speed_unit"] == ["ms"]
     assert query["timeformat"] == ["unixtime"]
+    assert query["models"] == ["jma_seamless"]
     assert set(query["current"][0].split(",")) == set(_PAYLOAD["current"]) - {"time", "interval"}
 
 

@@ -14,9 +14,9 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
 - `prometheus/` — scrape configuration, alert rules, and `promtool` rule tests.
 - `grafana/` — provisioned datasource, dashboard provider, and dashboard JSON.
 - `collector/` — `rpi_vcgencmd.py` (firmware health, every 15 s) and
-  `outdoor_weather.py` (Open-Meteo current conditions, every 15 min), each run
-  by a systemd timer as the `prometheus` user and writing through
-  `textfile.py`. Standard library only; they run on the Pi's Python 3.13.
+  `outdoor_weather.py` (Open-Meteo current conditions from the JMA models, every
+  15 min), each run by a systemd timer as the `prometheus` user and writing
+  through `textfile.py`. Standard library only; they run on the Pi's Python 3.13.
 - `ansible/` — the playbook that installs and configures everything,
   Tailscale included. Signing in to Tailscale (`tailscale up`) stays manual.
 

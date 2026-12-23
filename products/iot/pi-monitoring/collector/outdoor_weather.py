@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 """Write outdoor weather for the node_exporter textfile collector.
 
-Fetches the current conditions for one location from the Open-Meteo forecast API and atomically
-replaces ``outdoor_weather.prom`` in the textfile directory. Weather data by Open-Meteo.com,
-licensed under CC BY 4.0.
+Fetches the current conditions for one location from the Open-Meteo forecast API, pinned to the
+Japan Meteorological Agency models, and atomically replaces ``outdoor_weather.prom`` in the
+textfile directory. Weather data by Open-Meteo.com, licensed under CC BY 4.0.
 """
 
 import argparse
@@ -76,6 +76,10 @@ _GAUGES = (
     _Gauge("weather_code", "outdoor_weather_code", "WMO weather interpretation code."),
 )
 
+# JMA MSM (about 5 km over Japan) with JMA GSM beyond it. The JMA models have no wind gusts, so
+# Open-Meteo may send wind_gusts_10m as null; parse() leaves null variables out.
+_MODEL = "jma_seamless"
+
 
 @dataclass(frozen=True, slots=True)
 class Location:
@@ -91,12 +95,13 @@ class Location:
             raise ValueError(f"longitude out of range: {self.longitude}")
 
     def request_url(self) -> str:
-        """The Open-Meteo URL for the current conditions, sending the location to 0.1 degree."""
+        """The Open-Meteo URL for the JMA current conditions, sending the location to 0.1 degree."""
         query = urllib.parse.urlencode(
             {
                 "latitude": f"{self.latitude:.1f}",
                 "longitude": f"{self.longitude:.1f}",
                 "current": ",".join(gauge.variable for gauge in _GAUGES),
+                "models": _MODEL,
                 "wind_speed_unit": "ms",
                 "timeformat": "unixtime",
                 "timezone": "GMT",
