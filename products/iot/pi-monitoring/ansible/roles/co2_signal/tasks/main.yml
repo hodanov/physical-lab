@@ -1,0 +1,44 @@
+- name: Check the air monitor is on
+  ansible.builtin.assert:
+    that:
+      - air_monitor_enabled
+    fail_msg: The CO2 signal reads airmon; set air_monitor_enabled to true as well.
+    quiet: true
+
+- name: Register the LEDs with the gpio-led overlay
+  ansible.builtin.blockinfile:
+    path: "{{ co2_signal_boot_config }}"
+    marker: "# {mark} physical-lab co2_signal"
+    block: |
+      [all]
+      dtoverlay=gpio-led,gpio={{ co2_signal_gpio_green }},label=co2-green
+      dtoverlay=gpio-led,gpio={{ co2_signal_gpio_yellow }},label=co2-yellow
+      dtoverlay=gpio-led,gpio={{ co2_signal_gpio_red }},label=co2-red
+  notify: Ask for a reboot to load the LED overlay
+
+- name: Create the collector directory
+  ansible.builtin.file:
+    path: /usr/local/libexec/pi-monitoring
+    state: directory
+    mode: "0755"
+
+- name: Install the CO2 signal
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/collector/co2_signal.py"
+    dest: /usr/local/libexec/pi-monitoring/co2_signal.py
+    mode: "0755"
+  notify: Restart the CO2 signal
+
+- name: Install the CO2 signal unit
+  ansible.builtin.template:
+    src: co2-signal.service.j2
+    dest: /etc/systemd/system/co2-signal.service
+    mode: "0644"
+  notify: Restart the CO2 signal
+
+- name: Keep the CO2 signal running
+  ansible.builtin.systemd_service:
+    name: co2-signal.service
+    enabled: true
+    state: started
+    daemon_reload: true

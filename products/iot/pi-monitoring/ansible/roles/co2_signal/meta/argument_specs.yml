@@ -1,0 +1,30 @@
+argument_specs:
+  main:
+    short_description: Show the room CO2 on three LEDs (green, yellow, red)
+    description:
+      - Registers three GPIO pins as kernel LEDs with the Raspberry Pi gpio-led overlay
+        in config.txt. The overlay loads at boot, so the first run needs a reboot.
+      - Installs co2_signal.py and a systemd service that reads airmon's /metrics and
+        lights the LED for the latest CO2 reading. Needs the air_monitor role.
+    options:
+      co2_signal_gpio_green:
+        type: int
+        default: 17
+        description: BCM GPIO number of the green LED (physical pin 11).
+      co2_signal_gpio_yellow:
+        type: int
+        default: 27
+        description: BCM GPIO number of the yellow LED (physical pin 13).
+      co2_signal_gpio_red:
+        type: int
+        default: 22
+        description: BCM GPIO number of the red LED (physical pin 15).
+      co2_signal_metrics_url:
+        type: str
+        default: http://127.0.0.1:9101/metrics
+        description:
+          - airmon's /metrics URL. It must match air_monitor_listen and stay on loopback.
+      co2_signal_boot_config:
+        type: str
+        default: /boot/firmware/config.txt
+        description: The firmware configuration file that loads device tree overlays.

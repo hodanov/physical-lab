@@ -1,0 +1,36 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=CO2 signal: light the green, yellow, or red LED for the room CO2
+Documentation=https://github.com/hodanov/physical-lab/blob/main/products/iot/air-monitor/docs/co2-signal.md
+After=air-monitor.service
+# The LEDs appear only after a reboot loads the gpio-led overlay.
+ConditionPathExists=/sys/class/leds/co2-green
+ConditionPathExists=/sys/class/leds/co2-yellow
+ConditionPathExists=/sys/class/leds/co2-red
+
+[Service]
+ExecStart=/usr/local/libexec/pi-monitoring/co2_signal.py --metrics-url {{ co2_signal_metrics_url }}
+Restart=always
+RestartSec=10s
+# Root only because the LED files under /sys/class/leds belong to root. No capabilities,
+# and ProtectKernelTunables stays off because it would make /sys read-only.
+User=root
+CapabilityBoundingSet=
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=32M
+
+[Install]
+WantedBy=multi-user.target

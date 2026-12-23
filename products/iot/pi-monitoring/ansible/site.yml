@@ -26,6 +26,8 @@
     - prometheus
     - role: air_monitor
       when: air_monitor_enabled
+    - role: co2_signal
+      when: co2_signal_enabled
     - grafana
     - tailscale_serve
     - role: adguard_home

@@ -1,0 +1,5 @@
+co2_signal_gpio_green: 17
+co2_signal_gpio_yellow: 27
+co2_signal_gpio_red: 22
+co2_signal_metrics_url: http://127.0.0.1:9101/metrics
+co2_signal_boot_config: /boot/firmware/config.txt
