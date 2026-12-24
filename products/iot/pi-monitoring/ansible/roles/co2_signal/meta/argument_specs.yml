@@ -3,15 +3,19 @@ argument_specs:
     short_description: Show the room CO2 as the colour of one RGB LED
     description:
       - Turns on the Pi's two hardware PWM channels on GPIO12 (red) and GPIO13 (green)
-        with the pwm-2chan overlay in config.txt, and turns off the analogue audio that
-        shares them. The overlay loads at boot, so the first run needs a reboot.
+        with the pwm-2chan overlay, and a kernel GPIO PWM for blue with the pwm-gpio
+        overlay, in config.txt. Turns off the analogue audio that shares the hardware
+        PWM. The overlays load at boot, so the first run needs a reboot.
       - Installs co2_signal.py and a systemd service that reads airmon's /metrics and
-        blends the LED from green through yellow to red. Needs the air_monitor role.
+        blends the LED from blue through green and yellow to red. Needs the air_monitor
+        role.
     options:
-      co2_signal_pwm_chip:
-        type: str
-        default: /sys/class/pwm/pwmchip0
-        description: sysfs directory of the PWM chip that pwm-2chan creates.
+      co2_signal_blue_gpio:
+        type: int
+        default: 26
+        description:
+          - BCM GPIO number of the blue part (physical pin 37). Pick one of GPIO9-27,
+            which are pulled down at boot, so the LED stays off until the service runs.
       co2_signal_red_gain:
         type: float
         default: 1.0
@@ -22,6 +26,10 @@ argument_specs:
         description:
           - Brightness of the green part at full green, from 0 to 1. Green looks brighter
             than red at the same current, so lower it until yellow looks yellow.
+      co2_signal_blue_gain:
+        type: float
+        default: 1.0
+        description: Brightness of the blue part at full blue, from 0 to 1.
       co2_signal_metrics_url:
         type: str
         default: http://127.0.0.1:9101/metrics

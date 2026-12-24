@@ -22,7 +22,7 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
   The `air_monitor` role builds and runs `airmon` from
   `products/iot/air-monitor/software` when `air_monitor_enabled` is true.
   The `co2_signal` role runs `collector/co2_signal.py`, which blends one RGB
-  LED on the hardware PWM from airmon's CO2, when `co2_signal_enabled` is true.
+  LED on PWM (hardware for red and green, kernel GPIO PWM for blue) from airmon's CO2, when `co2_signal_enabled` is true.
 - `prometheus/scrape.d/` — scrape jobs for optional products; a role installs
   its own file only when that product is on, so an off product never shows as
   a down target.

@@ -9,7 +9,18 @@ from pathlib import Path
 import pytest
 
 import co2_signal
-from co2_signal import Color, Led, Reading, current_color, fetch_reading, main, run
+from co2_signal import (
+    Color,
+    Gains,
+    Led,
+    PwmOutput,
+    Reading,
+    current_color,
+    fetch_reading,
+    find_outputs,
+    main,
+    run,
+)
 
 _METRICS = """# HELP air_co2_ppm CO2 concentration from the SCD40.
 # TYPE air_co2_ppm gauge
@@ -46,6 +57,9 @@ def _fail(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
 
 
+_PERIOD_NS = 2_000_000
+
+
 def _export(chip: Path, channel: int) -> None:
     channel_dir = chip / f"pwm{channel}"
     channel_dir.mkdir()
@@ -53,41 +67,63 @@ def _export(chip: Path, channel: int) -> None:
         (channel_dir / name).write_text(value)
 
 
+def _chip(root: Path, name: str, channels: int) -> Path:
+    chip = root / name
+    chip.mkdir()
+    (chip / "npwm").write_text(f"{channels}\n")
+    (chip / "export").write_text("")
+    for channel in range(channels):
+        _export(chip, channel)
+    return chip
+
+
 @pytest.fixture
-def chip(tmp_path: Path) -> Path:
-    (tmp_path / "export").write_text("")
-    _export(tmp_path, 0)
-    _export(tmp_path, 1)
+def pwm_root(tmp_path: Path) -> Path:
+    _chip(tmp_path, "pwmchip0", 2)
+    _chip(tmp_path, "pwmchip1", 1)
     return tmp_path
 
 
-def _duty(chip: Path, channel: int) -> int:
-    return int((chip / f"pwm{channel}" / "duty_cycle").read_text())
+@pytest.fixture
+def led(pwm_root: Path) -> Led:
+    return Led(*find_outputs(pwm_root))
+
+
+def _duties(pwm_root: Path) -> tuple[float, float, float]:
+    paths = ("pwmchip0/pwm0", "pwmchip0/pwm1", "pwmchip1/pwm0")
+    red, green, blue = (
+        int((pwm_root / path / "duty_cycle").read_text()) / _PERIOD_NS for path in paths
+    )
+    return red, green, blue
 
 
 @pytest.mark.parametrize(
-    ("co2_ppm", "red", "green"),
+    ("co2_ppm", "rgb"),
     [
-        (420, 0.0, 1.0),
-        (600, 0.0, 1.0),
-        (700, 0.5, 1.0),
-        (800, 1.0, 1.0),
-        (900, 1.0, 0.5),
-        (1000, 1.0, 0.0),
-        (2500, 1.0, 0.0),
+        (380, (0.0, 0.0, 1.0)),
+        (420, (0.0, 0.0, 1.0)),
+        (460, (0.0, 0.5, 1.0)),
+        (500, (0.0, 1.0, 1.0)),
+        (550, (0.0, 1.0, 0.5)),
+        (600, (0.0, 1.0, 0.0)),
+        (700, (0.5, 1.0, 0.0)),
+        (800, (1.0, 1.0, 0.0)),
+        (900, (1.0, 0.5, 0.0)),
+        (1000, (1.0, 0.0, 0.0)),
+        (2500, (1.0, 0.0, 0.0)),
     ],
 )
-def test_colour_moves_from_green_through_yellow_to_red(
-    co2_ppm: float, red: float, green: float
+def test_colour_moves_from_blue_through_green_and_yellow_to_red(
+    co2_ppm: float, rgb: tuple[float, float, float]
 ) -> None:
     color = Color.for_co2(co2_ppm)
 
-    assert (color.red, color.green) == pytest.approx((red, green))
+    assert (color.red, color.green, color.blue) == pytest.approx(rgb)
 
 
 def test_colour_level_out_of_range_is_rejected() -> None:
-    with pytest.raises(ValueError, match="green level out of range"):
-        Color(0.0, 1.5)
+    with pytest.raises(ValueError, match="blue level out of range"):
+        Color(0.0, 1.0, 1.5)
 
 
 def test_parse_reads_co2_and_reading_time() -> None:
@@ -141,24 +177,41 @@ def test_empty_metrics_have_no_colour(monkeypatch: pytest.MonkeyPatch) -> None:
     assert current_color(_URL) is None
 
 
-def test_show_sets_period_duty_and_enable(chip: Path) -> None:
-    Led(chip).show(Color(1.0, 0.5))
+def test_find_outputs_puts_blue_on_the_gpio_chip(pwm_root: Path) -> None:
+    red, green, blue = find_outputs(pwm_root)
 
-    for channel in (0, 1):
-        assert (chip / f"pwm{channel}" / "period").read_text() == "1000000"
-        assert (chip / f"pwm{channel}" / "enable").read_text() == "1"
-    assert _duty(chip, 0) == 1_000_000
-    assert _duty(chip, 1) == round(1_000_000 * 0.5**2.2)
-
-
-def test_gains_scale_each_part(chip: Path) -> None:
-    Led(chip, red_gain=0.5, green_gain=2.0).show(Color(1.0, 1.0))
-
-    assert _duty(chip, 0) == round(1_000_000 * 0.5**2.2)
-    assert _duty(chip, 1) == 1_000_000
+    assert (red, green, blue) == (
+        PwmOutput(pwm_root / "pwmchip0", 0),
+        PwmOutput(pwm_root / "pwmchip0", 1),
+        PwmOutput(pwm_root / "pwmchip1", 0),
+    )
 
 
-def test_show_exports_a_channel_that_is_not_exported(
+def test_find_outputs_without_the_gpio_chip_is_rejected(tmp_path: Path) -> None:
+    _chip(tmp_path, "pwmchip0", 2)
+
+    with pytest.raises(OSError, match="one 1-channel"):
+        find_outputs(tmp_path)
+
+
+def test_show_sets_period_duty_and_enable(pwm_root: Path, led: Led) -> None:
+    led.show(Color(1.0, 0.5, 0.0))
+
+    for path in ("pwmchip0/pwm0", "pwmchip0/pwm1", "pwmchip1/pwm0"):
+        assert (pwm_root / path / "period").read_text() == str(_PERIOD_NS)
+        assert (pwm_root / path / "enable").read_text() == "1"
+    assert _duties(pwm_root) == pytest.approx((1.0, 0.5**2.2, 0.0), abs=1e-6)
+
+
+def test_gains_scale_each_part(pwm_root: Path) -> None:
+    led = Led(*find_outputs(pwm_root), Gains(red=0.5, green=2.0, blue=0.25))
+
+    led.show(Color(1.0, 1.0, 1.0))
+
+    assert _duties(pwm_root) == pytest.approx((0.5**2.2, 1.0, 0.25**2.2), abs=1e-6)
+
+
+def test_set_duty_exports_a_channel_that_is_not_exported(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "export").write_text("")
@@ -174,34 +227,32 @@ def test_show_exports_a_channel_that_is_not_exported(
 
     monkeypatch.setattr(Path, "write_text", kernel_write)
 
-    Led(tmp_path).show(Color(0.0, 1.0))
+    PwmOutput(tmp_path, 1).set_duty(1.0)
 
-    assert exported == ["0", "1"]
-    assert _duty(tmp_path, 0) == 0
-    assert _duty(tmp_path, 1) == 1_000_000
+    assert exported == ["1"]
+    assert (tmp_path / "pwm1" / "duty_cycle").read_text() == str(_PERIOD_NS)
 
 
-def test_turn_off_sets_both_duties_to_zero(chip: Path) -> None:
-    led = Led(chip)
-    led.show(Color(1.0, 1.0))
+def test_turn_off_sets_every_duty_to_zero(pwm_root: Path, led: Led) -> None:
+    led.show(Color(1.0, 1.0, 1.0))
 
     led.turn_off()
 
-    assert _duty(chip, 0) == _duty(chip, 1) == 0
+    assert _duties(pwm_root) == (0.0, 0.0, 0.0)
 
 
 def test_run_blinks_yellow_without_a_reading_and_turns_off_when_stopped(
-    monkeypatch: pytest.MonkeyPatch, chip: Path
+    monkeypatch: pytest.MonkeyPatch, pwm_root: Path, led: Led
 ) -> None:
     stop = threading.Event()
-    shown: list[Color] = []
+    shown: list[tuple[float, float, float]] = []
     colors = iter([None, None, Color.for_co2(1000.0)])
 
     def fake_current_color(_url: str) -> Color | None:
         return next(colors)
 
     def recording_wait(_self: threading.Event, _timeout: float) -> bool:
-        shown.append(Color(_duty(chip, 0) / 1_000_000, _duty(chip, 1) / 1_000_000))
+        shown.append(_duties(pwm_root))
         if len(shown) == 3:
             stop.set()
         return stop.is_set()
@@ -209,17 +260,17 @@ def test_run_blinks_yellow_without_a_reading_and_turns_off_when_stopped(
     monkeypatch.setattr(co2_signal, "current_color", fake_current_color)
     monkeypatch.setattr(threading.Event, "wait", recording_wait)
 
-    run(_URL, Led(chip), 0.0, stop)
+    run(_URL, led, 0.0, stop)
 
-    assert shown == [Color(1.0, 1.0), Color(0.0, 0.0), Color(1.0, 0.0)]
-    assert _duty(chip, 0) == _duty(chip, 1) == 0
+    assert shown == [(1.0, 1.0, 0.0), (0.0, 0.0, 0.0), (1.0, 0.0, 0.0)]
+    assert _duties(pwm_root) == (0.0, 0.0, 0.0)
 
 
-def test_main_reports_a_missing_pwm_chip(
+def test_main_reports_missing_pwm_chips(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _fail(monkeypatch)
     monkeypatch.setattr(signal, "signal", lambda *_: None)
 
-    assert main(["--pwm-chip", str(tmp_path / "pwmchip0"), "--interval-s", "0"]) == 1
+    assert main(["--pwm-root", str(tmp_path), "--interval-s", "0"]) == 1
     assert "cannot drive the LED" in capsys.readouterr().err

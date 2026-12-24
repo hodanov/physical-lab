@@ -5,7 +5,15 @@
     fail_msg: The CO2 signal reads airmon; set air_monitor_enabled to true as well.
     quiet: true
 
-- name: Turn on the hardware PWM on GPIO12 and GPIO13
+- name: Check the blue GPIO
+  ansible.builtin.assert:
+    that:
+      - co2_signal_blue_gpio | int in range(9, 28)
+      - co2_signal_blue_gpio | int not in [12, 13]
+    fail_msg: co2_signal_blue_gpio must be one of GPIO9-27 other than the hardware PWM pins 12 and 13.
+    quiet: true
+
+- name: Turn on PWM for the red, green, and blue parts
   ansible.builtin.blockinfile:
     path: "{{ co2_signal_boot_config }}"
     marker: "# {mark} physical-lab co2_signal"
@@ -13,6 +21,7 @@
       [all]
       dtparam=audio=off
       dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
+      dtoverlay=pwm-gpio,gpio={{ co2_signal_blue_gpio }}
   notify: Ask for a reboot to load the PWM overlay
 
 - name: Create the collector directory

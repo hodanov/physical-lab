@@ -193,16 +193,18 @@ curl -s http://127.0.0.1:9101/metrics
 
 ## CO2 信号機（任意）
 
-机の上のフルカラー LED 1 個の色で部屋の CO2 を見せる（`group_vars` の
+机の上のフルカラー LED 1 個の色（青 → 緑 → 黄 → 赤）で部屋の CO2 を見せる（`group_vars` の
 `co2_signal_enabled`、初期値は `false`）。Air Monitor が有効なことが前提。部品、配線、
 色の決め方は [CO2 信号機](../air-monitor/docs/co2-signal.md) にある。
 
 - `config.txt` に `pwm-2chan` オーバーレイを足し、GPIO12（赤）と GPIO13（緑）を
   ハードウェア PWM にする。同じ PWM を使うアナログ音声（3.5 mm ジャック）は切る。
-  行を足したときは再起動が要るとメッセージが出るので、`sudo reboot` する。
+  青（GPIO26）はハードウェア PWM が足りないので、`pwm-gpio` オーバーレイでカーネルの
+  ソフトウェア PWM にする。行を足したときは再起動が要るとメッセージが出るので、
+  `sudo reboot` する。
 - `co2_signal.py`（標準ライブラリだけ）を systemd のサービス `co2-signal` として動かす。
-  5 秒ごとに `airmon` の `127.0.0.1:9101/metrics` を読み、`/sys/class/pwm/pwmchip0` の
-  デューティ比を変える。PWM のファイルが root のものなので root で動かすが、
+  5 秒ごとに `airmon` の `127.0.0.1:9101/metrics` を読み、`/sys/class/pwm/` の
+  2 チャンネルのチップ（赤・緑）と 1 チャンネルのチップ（青）のデューティ比を変える。PWM のファイルが root のものなので root で動かすが、
   ケーパビリティは持たせない。
 - 黄色が緑っぽく見えたら `co2_signal_green_gain`（初期値 0.6）を下げる。
 - PWM がまだ使えない（再起動前の）あいだは、サービスは起動を見送る。

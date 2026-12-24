@@ -1,13 +1,13 @@
 # Managed by physical-lab products/iot/pi-monitoring/ansible.
 [Unit]
-Description=CO2 signal: blend one RGB LED from green to red with the room CO2
+Description=CO2 signal: blend one RGB LED from blue to red with the room CO2
 Documentation=https://github.com/hodanov/physical-lab/blob/main/products/iot/air-monitor/docs/co2-signal.md
 After=air-monitor.service
-# The PWM chip appears only after a reboot loads the pwm-2chan overlay.
-ConditionPathExists={{ co2_signal_pwm_chip }}
+# The PWM chips appear only after a reboot loads the overlays; the second one is pwm-gpio.
+ConditionPathExists=/sys/class/pwm/pwmchip1
 
 [Service]
-ExecStart=/usr/local/libexec/pi-monitoring/co2_signal.py --metrics-url {{ co2_signal_metrics_url }} --pwm-chip {{ co2_signal_pwm_chip }} --red-gain {{ co2_signal_red_gain }} --green-gain {{ co2_signal_green_gain }}
+ExecStart=/usr/local/libexec/pi-monitoring/co2_signal.py --metrics-url {{ co2_signal_metrics_url }} --red-gain {{ co2_signal_red_gain }} --green-gain {{ co2_signal_green_gain }} --blue-gain {{ co2_signal_blue_gain }}
 Restart=always
 RestartSec=10s
 # Root only because the PWM files under /sys/class/pwm belong to root. No capabilities,

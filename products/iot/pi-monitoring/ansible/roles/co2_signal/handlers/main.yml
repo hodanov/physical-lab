@@ -8,4 +8,4 @@
   ansible.builtin.debug:
     msg: >-
       The PWM overlay in {{ co2_signal_boot_config }} changed. Reboot the Pi with `sudo reboot`;
-      the CO2 signal starts once {{ co2_signal_pwm_chip }} exists.
+      the CO2 signal starts once /sys/class/pwm/pwmchip1 exists.
