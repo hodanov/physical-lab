@@ -28,7 +28,11 @@ DMM.make の 1 シェル 1 部品のルールに合わせてある。
   4 本。ふたの上から本体の角の柱へ留める。
 - 基板のネジ: M3 × 6 を 4 本。秋月の 47 × 36 mm ユニバーサル基板（AE-D-4H）を
   本体の柱に留める。
-- ケーブル: 秋月のスリムロボットケーブル（4 芯）2 本（センサー用と LED 用）を、
+- 基板の部品: フルカラー LED のほか、LED を動かすトランジスタ 3 個と抵抗も
+  この基板にのせる。Pi 側に基板は置かず、ケーブルの端を Pi の GPIO に直接挿す。
+  高さ 8 mm のトランジスタを立てても、ふたの裏まで約 6 mm あく。
+- ケーブル: 秋月のスリムロボットケーブル（4 芯）2 本を使う。センサー用は 5V・GND・
+  SDA・SCL、LED 用は R・G・B・GND。LED の 5V はセンサー用ケーブルから分ける。2 本を
   後ろの壁の入り口から入れる。入り口の内側にある結束バンドの橋（幅 2.5〜3.6 mm の
   バンド用）で留め、引っぱってもはんだ付けしたところに力がかからないようにする。
 - ドーム: テープや接着は使わない。ふたを裏返し、ドームのツメ 3 つをふたの裏の
@@ -81,10 +85,10 @@ rev-a の形は Claude の 3D Builds（Partdown）で設計した。このリポ
 ## ファイルの SHA-256
 
 ```text
-578410ae54a083f0aa02cb70170e169b436aac70af90f11defb036d07888c3d5  pod.stl
-49482c7d2da8b533a332ab9876ce7f3c145b4a8f03093851a4f9ae2cb95af550  pod_lid.stl
-7cac033cfb9da4a4ed565d998b147c7456758e10d09a69fe1942a55299974845  diffuser.stl
-74e49460c28cdf7c8e472093de47ec1651ff6206513b0fc46673527121db5ffe  pod.step
-ddd50dbb4a797d761dd5f31a5066b334180f28732d8bbad3fd150863df5d37e1  pod_lid.step
-cbdef1ae5750c9fc09e215c03e992aa4e466a38e5050dbfbc1839172f6138ef5  diffuser.step
+6f3a4392842f0d7d8496c37a05e9a05b395a4801c382f5e838dce33a11b0aefc  pod.stl
+f41d05444652968200f18cb41e6ad9622f6721bf50cc06644aea57d495d3fcc6  pod_lid.stl
+5a0269f071d5ae44e5c8c9bc7501865f3c6c713b4ef30ac70f643fc709fec1ce  diffuser.stl
+efe5e4f10d773d2e5644ad02993689ebef834f1232d7a6d90078db1a2b9c8cec  pod.step
+c5c526371b8783ec5945bc7a09c74311a9f27e511f1bd0f65efbbe06914d57f0  pod_lid.step
+030e301457f4481cad96f95030b3779bf48b7830b35abb65e0810dab92acab9c  diffuser.step
 ```
