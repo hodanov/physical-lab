@@ -11,13 +11,13 @@ Pi のケースは印刷せず、市販のアルミケース（ElectroCookie の
 
 | ファイル       | 部品                   | 外形（mm）      | 素材                          | 体積（cm³） | 見積もり目安 |
 | -------------- | ---------------------- | --------------- | ----------------------------- | ----------- | ------------ |
-| `pod.stl`      | ケースの本体           | 77 × 67.8 × 25  | PA12｜MJF（グレー、染色なし） | 26.3        | 約 ¥2,980    |
-| `pod_lid.stl`  | ケースのふた           | 77 × 67.8 × 6.2 | PA12｜MJF（グレー、染色なし） | 10.2        | 約 ¥1,150    |
+| `pod.stl`      | ケースの本体           | 77 × 73 × 25    | PA12｜MJF（グレー、染色なし） | 27.7        | 約 ¥3,130    |
+| `pod_lid.stl`  | ケースのふた           | 77 × 73 × 6.2   | PA12｜MJF（グレー、染色なし） | 10.6        | 約 ¥1,200    |
 | `diffuser.stl` | LED の光を広げるドーム | 25 × 24.5 × 9.9 | Clear Resin｜LFD｜Form 4/4L   | 1.0         | 約 ¥170      |
 
 見積もり目安は、2026-12-25 に DMM.make の素材一覧で見た材料費（PA12｜MJF が
 1 cm³ あたり 113 円〜、Clear Resin｜LFD が 180 円〜）に体積を掛けた値。実際の
-見積もりは形やサイズで変わる。3 点で約 ¥4,300。
+見積もりは形やサイズで変わる。3 点で約 ¥4,500。
 
 各部品の STEP（`*.step`）も同じ形で置く。単位はすべて mm。STL は閉じたメッシュで、
 DMM.make の 1 シェル 1 部品のルールに合わせてある。
@@ -67,6 +67,9 @@ DMM.make の 1 シェル 1 部品のルールに合わせてある。
   触れるようにするため。
 - ケースの中は、センサー側と LED 基板側を厚さ 2 mm の仕切りで分ける。センサー側は
   床・前・両端・ふたのスリットから空気を取る。
+- センサーの長い側面には細長い通気スリットがあるので、前の壁と仕切りのどちらにも
+  当てない。両側に 3 mm のすきまをあけ、端の 4 本の小さな爪で真ん中に保つ。ふたの
+  スリットは両側のすきまの上まで届かせた。
 - センサー（M5Stack CO2 Unit）は実測 48 × 24 × 16 mm、Grove 端子を含めて長さ
   50 mm。端子側に約 14 mm、プラグとケーブルを曲げる場所をとった。
 - ケーブルの入り口は、ふたの裏のドームの受けを避けて、中央から 14 mm 横にずらした。
@@ -91,10 +94,10 @@ rev-a の形は Claude の 3D Builds（Partdown）で設計した。このリポ
 ## ファイルの SHA-256
 
 ```text
-6f3a4392842f0d7d8496c37a05e9a05b395a4801c382f5e838dce33a11b0aefc  pod.stl
-f41d05444652968200f18cb41e6ad9622f6721bf50cc06644aea57d495d3fcc6  pod_lid.stl
-5a0269f071d5ae44e5c8c9bc7501865f3c6c713b4ef30ac70f643fc709fec1ce  diffuser.stl
-efe5e4f10d773d2e5644ad02993689ebef834f1232d7a6d90078db1a2b9c8cec  pod.step
-c5c526371b8783ec5945bc7a09c74311a9f27e511f1bd0f65efbbe06914d57f0  pod_lid.step
-030e301457f4481cad96f95030b3779bf48b7830b35abb65e0810dab92acab9c  diffuser.step
+4c7fd7e14bf67e3c7c9abcc1f7b745d1e13a8a179c8317fb4e4c3d3d89c9badb  pod.stl
+2feec36d1baa31119a3ac504a50efba6de6bfb5470803d50fb332743f39339ec  pod_lid.stl
+d0878decb41e5b9990c387ccb37831e3e46f6bcc38a36d952ef5c570eea3b67f  diffuser.stl
+5ed48b99b64625a260a9aeecd92f52c5003125a3ae2613ee451330b82a5a0e03  pod.step
+e4ada07eca22aa73d016c509cab509b61e4cd5a780a9322fe37da22a5ccfdbd9  pod_lid.step
+5d6c1d819e31d860f1dfb988e84df03b42d43e19f6c59a5b72a0471c89235650  diffuser.step
 ```
