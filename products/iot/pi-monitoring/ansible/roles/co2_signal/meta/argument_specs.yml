@@ -18,8 +18,10 @@ argument_specs:
             which are pulled down at boot, so the LED stays off until the service runs.
       co2_signal_red_gain:
         type: float
-        default: 1.0
-        description: Brightness of the red part at full red, from 0 to 1.
+        default: 0.8
+        description:
+          - Brightness of the red part at full red, from 0 to 1. Red runs at about 14 mA
+            through its 200 ohm resistor, more than green and blue, so it is turned down.
       co2_signal_green_gain:
         type: float
         default: 0.6
