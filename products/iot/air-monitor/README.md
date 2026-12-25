@@ -45,9 +45,9 @@ Pi 本体の電源が弱いと低電圧になり（`vcgencmd get_throttled` が 
 
 ## ケース
 
-Pi のケースと、センサー・フルカラー LED のケースを分けて 3D プリントする。
-発注データ（STL・STEP）と素材、組み立てに使うネジは
-[manufacturing/dmm-make/rev-a](manufacturing/dmm-make/rev-a/notes.md) にある。
+Pi は市販のアルミケースに入れ、センサーとフルカラー LED は 3D プリントした
+ケースに入れる。センサーケースの発注データ（STL・STEP）と素材、組み立てに使う
+ネジは [manufacturing/dmm-make/rev-a](manufacturing/dmm-make/rev-a/notes.md) にある。
 
 ## セットアップ
 
