@@ -19,6 +19,7 @@ from co2_signal import (
     fetch_reading,
     find_outputs,
     main,
+    period_ns,
     run,
 )
 
@@ -57,7 +58,7 @@ def _fail(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
 
 
-_PERIOD_NS = 2_000_000
+_PERIOD_NS = 320_000  # 3125 Hz
 
 
 def _export(chip: Path, channel: int) -> None:
@@ -187,6 +188,18 @@ def test_find_outputs_puts_blue_on_the_gpio_chip(pwm_root: Path) -> None:
     )
 
 
+def test_find_outputs_gives_blue_its_own_frequency(pwm_root: Path) -> None:
+    red, green, blue = find_outputs(pwm_root, hz=3125, blue_hz=1250)
+
+    assert (red.period_ns, green.period_ns, blue.period_ns) == (320_000, 320_000, 800_000)
+
+
+@pytest.mark.parametrize("hz", [0, 99, 20_001])
+def test_period_ns_rejects_a_frequency_out_of_range(hz: int) -> None:
+    with pytest.raises(ValueError, match="out of range"):
+        period_ns(hz)
+
+
 def test_find_outputs_without_the_gpio_chip_is_rejected(tmp_path: Path) -> None:
     _chip(tmp_path, "pwmchip0", 2)
 
@@ -274,3 +287,29 @@ def test_main_reports_missing_pwm_chips(
 
     assert main(["--pwm-root", str(tmp_path), "--interval-s", "0"]) == 1
     assert "cannot drive the LED" in capsys.readouterr().err
+
+
+def test_main_runs_blue_at_the_red_and_green_frequency_unless_told(
+    monkeypatch: pytest.MonkeyPatch, pwm_root: Path
+) -> None:
+    monkeypatch.setattr(signal, "signal", lambda *_: None)
+    periods: list[tuple[int, int, int]] = []
+
+    def fake_run(_url: str, led: Led, _interval_s: float, _stop: threading.Event) -> None:
+        periods.append((led.red.period_ns, led.green.period_ns, led.blue.period_ns))
+
+    monkeypatch.setattr(co2_signal, "run", fake_run)
+
+    assert main(["--pwm-root", str(pwm_root), "--pwm-hz", "2000"]) == 0
+    assert main(["--pwm-root", str(pwm_root), "--blue-pwm-hz", "500"]) == 0
+    assert periods == [(500_000, 500_000, 500_000), (320_000, 320_000, 2_000_000)]
+
+
+def test_main_rejects_a_frequency_out_of_range(
+    pwm_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--pwm-root", str(pwm_root), "--blue-pwm-hz", "50"])
+
+    assert exit_info.value.code == 2
+    assert "out of range" in capsys.readouterr().err

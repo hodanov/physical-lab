@@ -32,6 +32,19 @@ argument_specs:
         type: float
         default: 1.0
         description: Brightness of the blue part at full blue, from 0 to 1.
+      co2_signal_pwm_hz:
+        type: int
+        default: 3125
+        description:
+          - PWM frequency of the red and green parts, from 100 to 20000 Hz. 3125 Hz is
+            above the about 3 kHz that IEEE 1789 counts as no flicker effect.
+      co2_signal_blue_pwm_hz:
+        type: int
+        default: 3125
+        description:
+          - PWM frequency of the blue part, from 100 to 20000 Hz. Blue switches in kernel
+            software timers, so if its dim shades waver, lower this to 1250 (IEEE 1789's
+            low-risk line), then 500.
       co2_signal_metrics_url:
         type: str
         default: http://127.0.0.1:9101/metrics

@@ -207,6 +207,7 @@ curl -s http://127.0.0.1:9101/metrics
   2 チャンネルのチップ（赤・緑）と 1 チャンネルのチップ（青）のデューティ比を変える。PWM のファイルが root のものなので root で動かすが、
   ケーパビリティは持たせない。
 - 黄色が緑っぽく見えたら `co2_signal_green_gain`（初期値 0.6）を下げ、赤っぽければ `co2_signal_red_gain`（初期値 0.8、LED の抵抗はどれも 200 Ω）を下げる。
+- PWM は 1 秒に 3,125 回（`co2_signal_pwm_hz`・`co2_signal_blue_pwm_hz`）。暗い青が揺れて見えたら `co2_signal_blue_pwm_hz` を 1250、それでもだめなら 500 に下げる（確かめ方は [CO2 信号機](../air-monitor/docs/co2-signal.md)）。
 - PWM がまだ使えない（再起動前の）あいだは、サービスは起動を見送る。
 
 動作確認（Pi 上）:

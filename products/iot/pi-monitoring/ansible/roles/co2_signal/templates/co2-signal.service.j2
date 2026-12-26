@@ -7,7 +7,7 @@ After=air-monitor.service
 ConditionPathExists=/sys/class/pwm/pwmchip1
 
 [Service]
-ExecStart=/usr/local/libexec/pi-monitoring/co2_signal.py --metrics-url {{ co2_signal_metrics_url }} --red-gain {{ co2_signal_red_gain }} --green-gain {{ co2_signal_green_gain }} --blue-gain {{ co2_signal_blue_gain }}
+ExecStart=/usr/local/libexec/pi-monitoring/co2_signal.py --metrics-url {{ co2_signal_metrics_url }} --red-gain {{ co2_signal_red_gain }} --green-gain {{ co2_signal_green_gain }} --blue-gain {{ co2_signal_blue_gain }} --pwm-hz {{ co2_signal_pwm_hz }} --blue-pwm-hz {{ co2_signal_blue_pwm_hz }}
 Restart=always
 RestartSec=10s
 # Root only because the PWM files under /sys/class/pwm belong to root. No capabilities,

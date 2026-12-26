@@ -61,6 +61,13 @@ class Color:
         return stops[-1][1]
 
 
+# 3125 Hz (a 320 us period) is above the about 3 kHz that IEEE 1789 counts as no
+# flicker effect for a light that switches fully on and off.
+DEFAULT_PWM_HZ = 3125
+_MIN_PWM_HZ = 100
+_MAX_PWM_HZ = 20_000
+_NS_PER_S = 1_000_000_000
+
 _YELLOW = Color(1.0, 1.0, 0.0)
 _OFF = Color(0.0, 0.0, 0.0)
 
@@ -95,10 +102,11 @@ class PwmOutput:
 
     chip: Path
     channel: int
+    period_ns: int = _NS_PER_S // DEFAULT_PWM_HZ
 
     def set_duty(self, duty: float) -> None:
-        """Run the channel at 500 Hz with ``duty`` (0 to 1) of each period on."""
-        period_ns = 2_000_000
+        """Run the channel with ``duty`` (0 to 1) of each period on."""
+        period_ns = self.period_ns
         channel_dir = self.chip / f"pwm{self.channel}"
         if not channel_dir.exists():
             (self.chip / "export").write_text(str(self.channel))
@@ -109,8 +117,21 @@ class PwmOutput:
         (channel_dir / "enable").write_text("1")
 
 
-def find_outputs(pwm_root: Path) -> tuple[PwmOutput, PwmOutput, PwmOutput]:
-    """Red and green on the two-channel hardware chip, blue on the one-channel GPIO chip."""
+def period_ns(hz: int) -> int:
+    """The PWM period in nanoseconds for ``hz`` switches per second."""
+    if not _MIN_PWM_HZ <= hz <= _MAX_PWM_HZ:
+        raise ValueError(f"PWM frequency out of range {_MIN_PWM_HZ}-{_MAX_PWM_HZ} Hz: {hz}")
+    return round(_NS_PER_S / hz)
+
+
+def find_outputs(
+    pwm_root: Path, hz: int = DEFAULT_PWM_HZ, blue_hz: int = DEFAULT_PWM_HZ
+) -> tuple[PwmOutput, PwmOutput, PwmOutput]:
+    """Red and green on the two-channel hardware chip, blue on the one-channel GPIO chip.
+
+    Blue has its own frequency because the GPIO PWM switches in software timers, which
+    may waver at a high frequency where the hardware channels do not.
+    """
     chips_by_size: dict[int, list[Path]] = {}
     for chip in sorted(pwm_root.glob("pwmchip*")):
         chips_by_size.setdefault(int((chip / "npwm").read_text()), []).append(chip)
@@ -118,7 +139,11 @@ def find_outputs(pwm_root: Path) -> tuple[PwmOutput, PwmOutput, PwmOutput]:
     gpio = chips_by_size.get(1, [])
     if len(hardware) != 1 or len(gpio) != 1:
         raise OSError(f"expected one 2-channel and one 1-channel PWM chip under {pwm_root}")
-    return PwmOutput(hardware[0], 0), PwmOutput(hardware[0], 1), PwmOutput(gpio[0], 0)
+    return (
+        PwmOutput(hardware[0], 0, period_ns(hz)),
+        PwmOutput(hardware[0], 1, period_ns(hz)),
+        PwmOutput(gpio[0], 0, period_ns(blue_hz)),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,6 +232,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--red-gain", type=float, default=1.0)
     parser.add_argument("--green-gain", type=float, default=1.0)
     parser.add_argument("--blue-gain", type=float, default=1.0)
+    parser.add_argument(
+        "--pwm-hz", type=int, default=DEFAULT_PWM_HZ, help="PWM frequency of red and green"
+    )
+    parser.add_argument("--blue-pwm-hz", type=int, help="PWM frequency of blue (default: --pwm-hz)")
     args = parser.parse_args(argv)
 
     stop = threading.Event()
@@ -216,9 +245,15 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
+    blue_hz = args.pwm_hz if args.blue_pwm_hz is None else args.blue_pwm_hz
+    for hz in (args.pwm_hz, blue_hz):
+        try:
+            period_ns(hz)
+        except ValueError as error:
+            parser.error(str(error))
     try:
         led = Led(
-            *find_outputs(args.pwm_root),
+            *find_outputs(args.pwm_root, args.pwm_hz, blue_hz),
             Gains(args.red_gain, args.green_gain, args.blue_gain),
         )
         run(args.metrics_url, led, args.interval_s, stop)
