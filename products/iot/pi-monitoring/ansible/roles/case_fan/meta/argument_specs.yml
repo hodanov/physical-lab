@@ -1,0 +1,33 @@
+argument_specs:
+  main:
+    short_description: Run the case fan only while the SoC is hot
+    description:
+      - Loads the firmware's gpio-fan overlay from config.txt. The kernel then drives one
+        GPIO from the SoC temperature; no program of ours runs. The overlay loads at boot,
+        so a change needs a reboot.
+      - The GPIO switches the fan through NPN transistors (docs/case-fan.md). Never wire
+        the fan to a GPIO directly.
+    options:
+      case_fan_gpio:
+        type: int
+        default: 17
+        description:
+          - BCM GPIO number that switches the fan (GPIO17 is physical pin 11). Pick one of
+            GPIO9-27, which are pulled down at boot, so the fan stays off until the kernel
+            takes over. GPIO12, 13, and 26 are reserved for the CO2 signal LED.
+      case_fan_on_celsius:
+        type: int
+        default: 50
+        description:
+          - SoC temperature that starts the fan. Keep it at 60 or below, because the 3B+
+            lowers its CPU clock from 60 degrees.
+      case_fan_hysteresis_celsius:
+        type: int
+        default: 5
+        description:
+          - The fan stops this many degrees below case_fan_on_celsius. The stop temperature
+            has to be above the idle temperature, or the fan never stops.
+      case_fan_boot_config:
+        type: str
+        default: /boot/firmware/config.txt
+        description: The firmware configuration file that loads device tree overlays.

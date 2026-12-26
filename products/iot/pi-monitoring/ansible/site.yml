@@ -19,6 +19,8 @@
 
   roles:
     - tailscale
+    - role: case_fan
+      when: case_fan_enabled
     - node_exporter
     - rpi_collector
     - role: weather_collector

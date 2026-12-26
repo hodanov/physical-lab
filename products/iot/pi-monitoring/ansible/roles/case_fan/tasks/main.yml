@@ -1,0 +1,27 @@
+- name: Check the fan GPIO
+  ansible.builtin.assert:
+    that:
+      - case_fan_gpio | int in range(9, 28)
+      - case_fan_gpio | int not in [12, 13, 26]
+    fail_msg: case_fan_gpio must be one of GPIO9-27 other than 12, 13, and 26 (CO2 signal LED).
+    quiet: true
+
+- name: Check the fan temperatures
+  ansible.builtin.assert:
+    that:
+      - case_fan_on_celsius | int in range(30, 61)
+      - case_fan_hysteresis_celsius | int in range(1, 21)
+    fail_msg: case_fan_on_celsius must be 30-60 and case_fan_hysteresis_celsius 1-20.
+    quiet: true
+
+- name: Switch the fan with the SoC temperature
+  ansible.builtin.blockinfile:
+    path: "{{ case_fan_boot_config }}"
+    marker: "# {mark} physical-lab case_fan"
+    block: |
+      [all]
+      dtoverlay=gpio-fan,gpiopin={{ case_fan_gpio }},temp={{ case_fan_temp }},hyst={{ case_fan_hyst }}
+  vars:
+    case_fan_temp: "{{ case_fan_on_celsius | int * 1000 }}"
+    case_fan_hyst: "{{ case_fan_hysteresis_celsius | int * 1000 }}"
+  notify: Ask for a reboot to load the fan overlay

@@ -1,0 +1,4 @@
+case_fan_gpio: 17
+case_fan_on_celsius: 50
+case_fan_hysteresis_celsius: 5
+case_fan_boot_config: /boot/firmware/config.txt
