@@ -1,0 +1,34 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=CO2 signal: blend one RGB LED from blue to red with the room CO2
+Documentation=https://github.com/hodanov/physical-lab/blob/main/products/iot/air-monitor/docs/co2-signal.md
+After=air-monitor.service
+# The PWM chips appear only after a reboot loads the overlays; the second one is pwm-gpio.
+ConditionPathExists=/sys/class/pwm/pwmchip1
+
+[Service]
+ExecStart=/usr/local/libexec/pi-monitoring/co2_signal.py --metrics-url {{ co2_signal_metrics_url }} --red-gain {{ co2_signal_red_gain }} --green-gain {{ co2_signal_green_gain }} --blue-gain {{ co2_signal_blue_gain }}
+Restart=always
+RestartSec=10s
+# Root only because the PWM files under /sys/class/pwm belong to root. No capabilities,
+# and ProtectKernelTunables stays off because it would make /sys read-only.
+User=root
+CapabilityBoundingSet=
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=32M
+
+[Install]
+WantedBy=multi-user.target

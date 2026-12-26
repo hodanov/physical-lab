@@ -191,6 +191,36 @@ curl -s http://127.0.0.1:9101/metrics
 `/etc/prometheus/pi-monitoring/scrape.d/air-monitor.yml` を消し、`sudo systemctl restart prometheus`。
 `air_monitor_enabled` を `false` に戻す。
 
+## CO2 信号機（任意）
+
+机の上のフルカラー LED 1 個の色（青 → 緑 → 黄 → 赤）で部屋の CO2 を見せる（`group_vars` の
+`co2_signal_enabled`、初期値は `false`）。Air Monitor が有効なことが前提。部品、配線、
+色の決め方は [CO2 信号機](../air-monitor/docs/co2-signal.md) にある。
+
+- `config.txt` に `pwm-2chan` オーバーレイを足し、GPIO12（赤）と GPIO13（緑）を
+  ハードウェア PWM にする。同じ PWM を使うアナログ音声（3.5 mm ジャック）は切る。
+  青（GPIO26）はハードウェア PWM が足りないので、`pwm-gpio` オーバーレイでカーネルの
+  ソフトウェア PWM にする。行を足したときは再起動が要るとメッセージが出るので、
+  `sudo reboot` する。
+- `co2_signal.py`（標準ライブラリだけ）を systemd のサービス `co2-signal` として動かす。
+  5 秒ごとに `airmon` の `127.0.0.1:9101/metrics` を読み、`/sys/class/pwm/` の
+  2 チャンネルのチップ（赤・緑）と 1 チャンネルのチップ（青）のデューティ比を変える。PWM のファイルが root のものなので root で動かすが、
+  ケーパビリティは持たせない。
+- 黄色が緑っぽく見えたら `co2_signal_green_gain`（初期値 0.6）を下げ、赤っぽければ `co2_signal_red_gain`（初期値 0.8、LED の抵抗はどれも 200 Ω）を下げる。
+- PWM がまだ使えない（再起動前の）あいだは、サービスは起動を見送る。
+
+動作確認（Pi 上）:
+
+```sh
+ls /sys/class/pwm/
+systemctl status co2-signal
+```
+
+外す: `sudo systemctl disable --now co2-signal` のあと
+`/etc/systemd/system/co2-signal.service` と `/usr/local/libexec/pi-monitoring/co2_signal.py`
+を消し、`config.txt` の `physical-lab co2_signal` の印に挟まれた行を消して再起動する。
+`co2_signal_enabled` を `false` に戻す。
+
 ## 広告ブロック（AdGuard Home）
 
 同じプレイブックで AdGuard Home も入る（`group_vars` の `adguard_home_enabled`）。
