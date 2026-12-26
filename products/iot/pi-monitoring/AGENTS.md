@@ -24,7 +24,9 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
 - `prometheus/scrape.d/` — scrape jobs for optional products; a role installs
   its own file only when that product is on, so an off product never shows as
   a down target.
-- `docs/case-fan.md` — parts, wiring, and tests of the case fan switch. The
+- `docs/case-fan.md` — circuit, board, and tests of the case fan switch.
+  `drawings/case_fan_board.py` draws its images from one netlist; rerun it after
+  a change and never edit the SVG files by hand. The
   `case_fan` role loads the firmware's `gpio-fan` overlay when
   `case_fan_enabled` is true.
 
