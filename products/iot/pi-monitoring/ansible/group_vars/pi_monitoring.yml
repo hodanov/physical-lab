@@ -5,6 +5,10 @@ prometheus_retention_size: 2GB
 
 textfile_directory: /var/lib/prometheus/node-exporter
 
+# Case fan: GPIO17 runs the fan from 50 degrees C and stops it below 45 (docs/case-fan.md).
+# Set it to true after wiring the transistors; the first run asks for a reboot.
+case_fan_enabled: false
+
 # Root-only systemd environment file with the first admin password. Grafana uses it
 # only when it creates its database; read it with `sudo cat`, then change the password.
 grafana_admin_password_file: /etc/grafana/initial-admin-password.env

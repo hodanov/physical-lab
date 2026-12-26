@@ -271,6 +271,13 @@ Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンにな
   `/var/lib/adguard-home/`、`/etc/adguard-home/` を削除し、`group_vars` の
   `adguard_home_enabled` を `false` にする。Tailscale の管理画面のネームサーバーも外す。
 
+## ケースのファン（任意）
+
+ケースのファンを、SoC が 50℃ になったら回し、45℃ を下回ったら止める（`group_vars` の
+`case_fan_enabled`、初期値は `false`）。GPIO17 からトランジスタでファンの電源を切り替え、
+温度の判断は OS の `gpio-fan` にまかせる。部品、配線、試し方、温度の変え方は
+[ケースのファン](docs/case-fan.md) にある。
+
 ## 運用メモ
 
 - 保存期間は 30 日、上限 2GB（`ansible/group_vars/pi_monitoring.yml`）。
