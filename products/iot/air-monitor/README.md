@@ -135,6 +135,12 @@ airmon -bus /dev/i2c-1 -listen 127.0.0.1:9101 -print=false
    （作成済み、実機未確認）。スマホへの通知は pi-monitoring の Alertmanager で足す
 3. M3: Grafana の「部屋の空気」ダッシュボードで、外の天気と並べて見る（作成済み）
 
+## 勉強用の資料
+
+作る予定はなく、仕組みを知るための設計。
+
+- [PWM を使わずに LED の明るさを変える回路](docs/studies/led-constant-current/README.md)
+
 ## 秘密情報
 
 このリポジトリは公開している。ntfy のトピック名（知っていれば誰でも通知を
