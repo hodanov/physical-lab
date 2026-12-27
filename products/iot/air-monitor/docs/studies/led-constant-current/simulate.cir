@@ -1,0 +1,50 @@
+* 勉強用: 定電流 LED 回路の赤と緑 (青は緑と同じ条件)。使い方: ngspice -b simulate.cir
+.subckt oa inp inn out vdd
+* MCP6004 の簡単なモデル: 帯域 1 MHz、出力は電源の範囲で止まる
+G1 0 x value={ (v(inp)-v(inn))*1e-3 }
+R1 x 0 100meg
+C1 x 0 159.15p
+D1 x vdd dc
+D2 0 x dc
+E1 o 0 x 0 1
+R2 o out 100
+.model dc d(n=0.01)
+.ends
+.model q1815 npn(is=1e-14 bf=120 vaf=100 cjc=3.5p cje=10p tf=1n rb=50)
+.model red d(is=1e-18 n=2.2 rs=4)
+.model grn d(is=1e-24 n=2.33 rs=8)
+VDD vdd 0 dc 5
+Vr dr 0 pulse(0 1.4 100u 1u 1u 300u 1)
+Vg dg 0 pulse(0 0.9 100u 1u 1u 300u 1)
+XR dr er or vdd oa
+RBR or br 1k
+QR cr br er q1815
+RSR er 0 100
+DR vdd mr red
+VMR mr cr 0
+XG dg eg og vdd oa
+RBG og bg 1k
+QG cg bg eg q1815
+RSG eg 0 100
+DG vdd mg grn
+VMG mg cg 0
+.control
+tran 0.05u 600u
+meas tran ir avg i(vmr) from=300u to=390u
+meas tran ig avg i(vmg) from=300u to=390u
+meas tran irpk max i(vmr)
+meas tran irr_pp pp i(vmr) from=300u to=390u
+meas tran i0 avg i(vmr) from=500u to=600u
+meas tran vledr avg v(cr) from=300u to=390u
+meas tran vledg avg v(cg) from=300u to=390u
+meas tran vopr avg v(or) from=300u to=390u
+alter vr dc=1.4
+alter vg dc=0.9
+foreach s 4.75 5 5.25
+  alter vdd dc=$s
+  op
+  echo VDD=$s
+  print i(vmr) i(vmg) v(cr)-v(er) v(cg)-v(eg)
+end
+.endc
+.end
