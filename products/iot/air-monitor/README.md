@@ -45,6 +45,12 @@ I2C アドレスは `0x62`。赤を 3.3 V ピンにつながないこと（内�
 Pi 本体の電源が弱いと低電圧になり（`vcgencmd get_throttled` が `0x50005` など）、
 動作が不安定になる。3B+ 用の 5V/3A アダプターを使う。
 
+## ケース
+
+Pi は市販のアルミケースに入れ、センサーとフルカラー LED は 3D プリントした
+ケースに入れる。センサーケースの発注データ（STL・STEP）と素材、組み立てに使う
+ネジは [manufacturing/dmm-make/rev-a](manufacturing/dmm-make/rev-a/notes.md) にある。
+
 ## セットアップ
 
 1. Raspberry Pi Imager で Raspberry Pi OS Lite (64-bit) を書き込む。カスタマイズで
@@ -130,6 +136,12 @@ airmon -bus /dev/i2c-1 -listen 127.0.0.1:9101 -print=false
 2. M2: systemd で常駐させ、Prometheus に取り込む。CO2 が高いとアラートを出す
    （作成済み、実機未確認）。スマホへの通知は pi-monitoring の Alertmanager で足す
 3. M3: Grafana の「部屋の空気」ダッシュボードで、外の天気と並べて見る（作成済み）
+
+## 勉強用の資料
+
+作る予定はなく、仕組みを知るための設計。
+
+- [PWM を使わずに LED の明るさを変える回路](docs/studies/led-constant-current/README.md)
 
 ## 秘密情報
 
