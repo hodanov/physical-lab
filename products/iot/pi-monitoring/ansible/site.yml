@@ -28,6 +28,8 @@
       when: air_monitor_enabled
     - grafana
     - tailscale_serve
+    - role: room_display
+      when: room_display_enabled
     - role: adguard_home
       when: adguard_home_enabled
 

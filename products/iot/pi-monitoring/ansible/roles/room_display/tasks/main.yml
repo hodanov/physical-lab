@@ -1,0 +1,50 @@
+- name: Check the air monitor is on
+  ansible.builtin.assert:
+    that:
+      - air_monitor_enabled
+    fail_msg: The room display reads airmon; set air_monitor_enabled to true as well.
+    quiet: true
+
+- name: Check the display bus is free
+  ansible.builtin.assert:
+    that:
+      - room_display_bus | int > 2
+    fail_msg: room_display_bus must be 3 or more; buses 0 to 2 are the Pi's own.
+    quiet: true
+
+# A delay of 5 us keeps the clock at or below the PCF8574's limit of 100 kHz.
+- name: Add the display bus
+  ansible.builtin.blockinfile:
+    path: "{{ room_display_boot_config }}"
+    marker: "# {mark} physical-lab room_display"
+    block: |
+      [all]
+      dtoverlay=i2c-gpio,bus={{ room_display_bus }},i2c_gpio_sda=23,i2c_gpio_scl=24,i2c_gpio_delay_us=5
+  notify: Ask for a reboot to load the display bus overlay
+
+- name: Create the collector directory
+  ansible.builtin.file:
+    path: /usr/local/libexec/pi-monitoring
+    state: directory
+    mode: "0755"
+
+- name: Install the room display
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/collector/room_display.py"
+    dest: /usr/local/libexec/pi-monitoring/room_display.py
+    mode: "0755"
+  notify: Restart the room display
+
+- name: Install the room display unit
+  ansible.builtin.template:
+    src: room-display.service.j2
+    dest: /etc/systemd/system/room-display.service
+    mode: "0644"
+  notify: Restart the room display
+
+- name: Keep the room display running
+  ansible.builtin.systemd_service:
+    name: room-display.service
+    enabled: true
+    state: started
+    daemon_reload: true

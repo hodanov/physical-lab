@@ -1,0 +1,11 @@
+- name: Restart the room display
+  ansible.builtin.systemd_service:
+    name: room-display.service
+    state: restarted
+    daemon_reload: true
+
+- name: Ask for a reboot to load the display bus overlay
+  ansible.builtin.debug:
+    msg: >-
+      The display bus in {{ room_display_boot_config }} changed. Reboot the Pi with `sudo reboot`;
+      the room display starts once /dev/i2c-{{ room_display_bus }} exists.

@@ -17,6 +17,10 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
   `outdoor_weather.py` (Open-Meteo current conditions, every 15 min), each run
   by a systemd timer as the `prometheus` user and writing through
   `textfile.py`. Standard library only; they run on the Pi's Python 3.13.
+- `collector/room_display.py` — a long-running service, not a collector: it shows
+  airmon's reading and the SoC temperature on a 16x2 LCD (`docs/room-display.md`).
+  The `room_display` role installs it when `room_display_enabled` is true and
+  gives the LCD its own software I2C bus; keep it off the SCD40's bus.
 - `ansible/` — the playbook that installs and configures everything,
   Tailscale included. Signing in to Tailscale (`tailscale up`) stays manual.
   The `air_monitor` role builds and runs `airmon` from
