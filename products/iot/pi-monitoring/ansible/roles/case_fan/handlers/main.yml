@@ -1,0 +1,5 @@
+- name: Ask for a reboot to load the fan overlay
+  ansible.builtin.debug:
+    msg: >-
+      The gpio-fan overlay in {{ case_fan_boot_config }} changed. Reboot the Pi with
+      `sudo reboot`; the fan keeps its old behaviour until then.

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 580" width="1080" height="580" font-family="sans-serif" font-weight="bold">
+<title>ケースのファン 回路図</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="540" y="40" font-size="26" fill="#222222" text-anchor="middle">ケースのファン 回路図</text>
+<polyline points="210,100 800,100" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="680,100 680,130" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="210,340 280,340" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="400,340 490,340" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="440,340 440,370" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="210,500 560,500 560,410" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="440,470 440,500" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="560,270 560,220 800,220" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="680,190 680,220" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="680" cy="100" r="6" fill="#222222" stroke="none" stroke-width="3"/>
+<circle cx="440" cy="340" r="6" fill="#222222" stroke="none" stroke-width="3"/>
+<circle cx="440" cy="500" r="6" fill="#222222" stroke="none" stroke-width="3"/>
+<circle cx="680" cy="220" r="6" fill="#222222" stroke="none" stroke-width="3"/>
+<rect x="40" y="70" width="170" height="460" rx="8" fill="#f3f6fb" stroke="#222222" stroke-width="3"/>
+<text x="125" y="60" font-size="18" fill="#222222" text-anchor="middle">J1 ラズパイ側</text>
+<circle cx="210" cy="100" r="6" fill="#ffffff" stroke="#222222" stroke-width="3"/>
+<text x="196" y="98" font-size="20" fill="#222222" text-anchor="end">5V</text>
+<text x="196" y="120" font-size="15" fill="#555555" text-anchor="end">4番ピン</text>
+<circle cx="210" cy="340" r="6" fill="#ffffff" stroke="#222222" stroke-width="3"/>
+<text x="196" y="338" font-size="20" fill="#222222" text-anchor="end">GPIO17</text>
+<text x="196" y="360" font-size="15" fill="#555555" text-anchor="end">11番ピン</text>
+<circle cx="210" cy="500" r="6" fill="#ffffff" stroke="#222222" stroke-width="3"/>
+<text x="196" y="498" font-size="20" fill="#222222" text-anchor="end">GND</text>
+<text x="196" y="520" font-size="15" fill="#555555" text-anchor="end">9番ピン</text>
+<polyline points="280,340 290,352 310,328 330,352 350,328 370,352 390,328 400,340" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="340" y="305" font-size="20" fill="#222222" text-anchor="middle">R1 1kΩ</text>
+<polyline points="440,370 428,378.333 452,395 428,411.667 452,428.333 428,445 452,461.667 440,470" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="415" y="426" font-size="20" fill="#222222" text-anchor="end">R2 10kΩ</text>
+<circle cx="538" cy="340" r="52" fill="none" stroke="#222222" stroke-width="3"/>
+<polyline points="490,340 520,340" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="520,308 520,372" fill="none" stroke="#222222" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="520,325 560,300 560,270" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="520,355 560,380 560,410" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M556 378 L537 375 L545 361 Z" fill="#222222" stroke="#222222" stroke-width="3"/>
+<text x="604" y="336" font-size="20" fill="#222222" text-anchor="start">Q1</text>
+<text x="604" y="362" font-size="20" fill="#222222" text-anchor="start">2SC2120-Y</text>
+<text x="502" y="332" font-size="16" fill="#555555" text-anchor="middle">B</text>
+<text x="575" y="288" font-size="16" fill="#555555" text-anchor="start">C</text>
+<text x="575" y="408" font-size="16" fill="#555555" text-anchor="start">E</text>
+<polyline points="680,130 680,142" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="680,190 680,178" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M658 178 L702 178 L680 144 Z" fill="#222222" stroke="#222222" stroke-width="3"/>
+<polyline points="656,142 704,142" fill="none" stroke="#222222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="645" y="156" font-size="20" fill="#222222" text-anchor="end">D1</text>
+<text x="645" y="180" font-size="20" fill="#222222" text-anchor="end">1N4007</text>
+<text x="716" y="146" font-size="16" fill="#555555" text-anchor="start">帯</text>
+<rect x="800" y="70" width="110" height="180" rx="8" fill="#f3f6fb" stroke="#222222" stroke-width="3"/>
+<text x="855" y="60" font-size="18" fill="#222222" text-anchor="middle">J2 ファン側</text>
+<circle cx="800" cy="100" r="6" fill="#ffffff" stroke="#222222" stroke-width="3"/>
+<text x="818" y="107" font-size="20" fill="#222222" text-anchor="start">赤 +</text>
+<polyline points="910,100 985,100" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="800" cy="220" r="6" fill="#ffffff" stroke="#222222" stroke-width="3"/>
+<text x="818" y="227" font-size="20" fill="#222222" text-anchor="start">黒 -</text>
+<polyline points="910,220 985,220" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="985,100 985,128" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="985,192 985,220" fill="none" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="985" cy="160" r="32" fill="#ffffff" stroke="#222222" stroke-width="3"/>
+<text x="985" y="168" font-size="24" fill="#222222" text-anchor="middle">M</text>
+<text x="985" y="250" font-size="18" fill="#222222" text-anchor="middle">ファン</text>
+<text x="985" y="272" font-size="16" fill="#555555" text-anchor="middle">5V 0.12A</text>
+</svg>
