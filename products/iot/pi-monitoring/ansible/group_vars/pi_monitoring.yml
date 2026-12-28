@@ -16,6 +16,12 @@ grafana_unattended_upgrades: true
 # unplugged; with no sensor airmon keeps restarting and its scrape target shows as down.
 air_monitor_enabled: true
 
+# CO2 signal: one RGB LED on GPIO12 (red), GPIO13 (green), and GPIO26 (blue) blends from
+# blue through green and yellow to red with the room CO2 (air-monitor/docs/co2-signal.md).
+# Needs the air monitor. Set it to true after wiring the LED; the first run turns on the
+# PWM overlays and asks for a reboot.
+co2_signal_enabled: false
+
 # AdGuard Home: DNS ad and tracker blocking for devices on the tailnet (ADR-0005).
 adguard_home_enabled: true
 # Root-only file with the first admin password. AdGuard Home uses it only when the
