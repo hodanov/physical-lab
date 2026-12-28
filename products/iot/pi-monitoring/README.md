@@ -284,6 +284,12 @@ Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンにな
 - 外の天気だけ止める: `sudo systemctl disable --now outdoor-weather-textfile.timer` のあと
   `/var/lib/prometheus/node-exporter/outdoor_weather.prom` と `/etc/pi-monitoring/outdoor-weather.env` を消す。
 
+## 部屋の液晶（任意）
+
+机の上の 16 文字 × 2 行の液晶に、CO2・室温・湿度と Pi の温度を出す（`group_vars` の
+`room_display_enabled`、初期値は `false`）。Air Monitor が有効なことが前提。配線、試す順番、
+設定、外し方は [部屋の液晶](docs/room-display.md) にある。
+
 ## 署名鍵の指紋
 
 Grafana と Tailscale の APT リポジトリの署名鍵は、プレイブックを流すたびに

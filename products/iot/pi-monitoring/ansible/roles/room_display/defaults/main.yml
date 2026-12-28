@@ -1,0 +1,7 @@
+room_display_bus: 3
+room_display_address: "0x27"
+room_display_dark_from: "23:00"
+room_display_dark_until: "07:00"
+room_display_kana: true
+room_display_metrics_url: http://127.0.0.1:9101/metrics
+room_display_boot_config: /boot/firmware/config.txt

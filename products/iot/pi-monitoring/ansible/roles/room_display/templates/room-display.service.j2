@@ -1,0 +1,36 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Room display: show the CO2, the climate, and the Pi's temperature on a 16x2 LCD
+Documentation=https://github.com/hodanov/physical-lab/blob/main/products/iot/pi-monitoring/docs/room-display.md
+After=air-monitor.service
+# The bus appears only after a reboot loads its overlay; keep retrying until then.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/libexec/pi-monitoring/room_display.py --metrics-url {{ room_display_metrics_url }} --bus /dev/i2c-{{ room_display_bus }} --address {{ room_display_address }} --dark-from {{ room_display_dark_from }} --dark-until {{ room_display_dark_until }} {{ '--kana' if room_display_kana else '--no-kana' }}
+Restart=always
+RestartSec=10s
+DynamicUser=true
+SupplementaryGroups=i2c
+# Only the display's own bus; the SCD40's bus stays out of reach.
+DevicePolicy=closed
+DeviceAllow=/dev/i2c-{{ room_display_bus }} rw
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=32M
+
+[Install]
+WantedBy=multi-user.target
