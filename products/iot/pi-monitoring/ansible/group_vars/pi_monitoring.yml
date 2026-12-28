@@ -28,6 +28,11 @@ adguard_home_enabled: true
 # play writes its first configuration; read it with `sudo cat`, then change the password.
 adguard_home_admin_password_file: /etc/adguard-home/initial-admin-password
 
+# Room display: a 16x2 LCD on its own I2C bus (GPIO23, GPIO24) shows the CO2, the climate,
+# and the Pi's temperature (docs/room-display.md). Needs the air monitor. Set it to true
+# after wiring the display; the first run asks for a reboot.
+room_display_enabled: false
+
 # Outdoor weather location, read from the environment of the machine that runs the
 # playbook so it never lands in this repository. Empty turns the weather off.
 weather_collector_latitude: "{{ lookup('ansible.builtin.env', 'PI_MONITORING_WEATHER_LATITUDE') }}"

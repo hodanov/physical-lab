@@ -1,0 +1,48 @@
+argument_specs:
+  main:
+    short_description: Show the room air on a 16x2 character LCD
+    description:
+      - Adds a software I2C bus on GPIO23 (SDA) and GPIO24 (SCL) for the display with the
+        i2c-gpio overlay in config.txt. The overlay loads at boot, so the first run needs
+        a reboot. The display has its own bus so that a fault on its cable cannot stop the
+        SCD40.
+      - Installs room_display.py and a systemd service that shows the CO2, the room
+        temperature, the humidity, and the Pi's temperature. Needs the air_monitor role.
+    options:
+      room_display_bus:
+        type: int
+        default: 3
+        description:
+          - Number of the display's I2C bus, /dev/i2c-<number>. Bus 1 is the SCD40's and
+            bus 2 belongs to HDMI.
+      room_display_address:
+        type: str
+        default: "0x27"
+        description:
+          - I2C address of the display's backpack as `i2cdetect -y 3` shows it, with a
+            leading 0x. Most are 0x27 (PCF8574) or 0x3f (PCF8574A).
+      room_display_dark_from:
+        type: str
+        default: "23:00"
+        description: Local time (HH:MM) when the backlight goes off.
+      room_display_dark_until:
+        type: str
+        default: "07:00"
+        description:
+          - Local time (HH:MM) when the backlight comes back. Set it to the same time as
+            room_display_dark_from to keep the backlight on all day.
+      room_display_kana:
+        type: bool
+        default: true
+        description:
+          - Whether the word next to the CO2 is in katakana. Set it to false if the display
+            shows other characters in their place; it then says SOON and VENT.
+      room_display_metrics_url:
+        type: str
+        default: http://127.0.0.1:9101/metrics
+        description:
+          - airmon's /metrics URL. It must match air_monitor_listen and stay on loopback.
+      room_display_boot_config:
+        type: str
+        default: /boot/firmware/config.txt
+        description: The firmware configuration file that loads device tree overlays.
