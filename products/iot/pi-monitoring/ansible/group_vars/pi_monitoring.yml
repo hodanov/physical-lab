@@ -3,7 +3,10 @@ pi_monitoring_root: "{{ playbook_dir }}/.."
 prometheus_retention_time: 30d
 prometheus_retention_size: 2GB
 
-textfile_directory: /var/lib/prometheus/node-exporter
+# In memory (tmpfs): the collectors replace their files every 15 s, which would wear the
+# microSD. tmpfiles.d makes the directory again at every boot. After changing the path, run
+# the playbook with the weather location set, or the weather keeps going to the old one.
+textfile_directory: /run/pi-monitoring-textfile
 
 # Root-only systemd environment file with the first admin password. Grafana uses it
 # only when it creates its database; read it with `sudo cat`, then change the password.

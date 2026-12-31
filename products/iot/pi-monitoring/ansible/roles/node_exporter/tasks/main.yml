@@ -5,13 +5,16 @@
     update_cache: true
     cache_valid_time: 3600
 
-- name: Ensure the textfile directory exists
-  ansible.builtin.file:
-    path: "{{ textfile_directory }}"
-    state: directory
-    owner: prometheus
-    group: prometheus
-    mode: "0755"
+- name: Have the textfile directory made at every boot
+  ansible.builtin.template:
+    src: tmpfiles.conf.j2
+    dest: /etc/tmpfiles.d/pi-monitoring.conf
+    mode: "0644"
+
+- name: Make the textfile directory now
+  ansible.builtin.command:
+    cmd: systemd-tmpfiles --create /etc/tmpfiles.d/pi-monitoring.conf
+  changed_when: false
 
 - name: Create the node_exporter drop-in directory
   ansible.builtin.file:

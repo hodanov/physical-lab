@@ -112,8 +112,9 @@ export PI_MONITORING_WEATHER_LONGITUDE=<経度>
 
 公開している dotfiles（`.zshrc` など）には書かず、コミットされない場所に置く。
 環境変数がなければ、プレイブックは天気のロールを飛ばし、最後にそう表示する
-（すでに Pi に入っている設定はそのまま動き続ける）。位置を変えるときは、新しい値を
-入れてプレイブックを流し直す。
+（すでに Pi に入っている設定はそのまま動き続ける。ただし `textfile_directory` を
+変えた回だけは、位置を入れて流さないと天気が古い場所に書かれ続ける）。位置を
+変えるときは、新しい値を入れてプレイブックを流し直す。
 
 ### 実行
 
@@ -157,9 +158,9 @@ Mac やスマホで開く。同じコマンドは何度流しても同じ状態�
 
 ```sh
 systemctl status prometheus prometheus-node-exporter grafana-server rpi-vcgencmd-textfile.timer
-cat /var/lib/prometheus/node-exporter/rpi_vcgencmd.prom
+cat /run/pi-monitoring-textfile/rpi_vcgencmd.prom
 systemctl status outdoor-weather-textfile.timer
-cat /var/lib/prometheus/node-exporter/outdoor_weather.prom
+cat /run/pi-monitoring-textfile/outdoor_weather.prom
 tailscale serve status
 ```
 
@@ -274,15 +275,19 @@ Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンにな
 ## 運用メモ
 
 - 保存期間は 30 日、上限 2GB（`ansible/group_vars/pi_monitoring.yml`）。
+- 収集スクリプトが書く `.prom` ファイルは、microSD ではなくメモリ上の
+  `/run/pi-monitoring-textfile/` に置く（15 秒ごとに書き直すため）。再起動で消えるが、
+  ディレクトリは起動のたびに `/etc/tmpfiles.d/pi-monitoring.conf` が作り直し、電源と
+  温度は十数秒、外の天気は 3 分ほどで次の値が入る。過去の値は Prometheus が持っている。
 - 管理者のパスワードを忘れたら、Pi で
   `sudo grafana cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini admin reset-admin-password <新しいパスワード>`
   を実行する。
 - 外す: `sudo tailscale serve reset` のあと
   `sudo apt purge grafana prometheus prometheus-node-exporter`、
   `/etc/systemd/system/rpi-vcgencmd-textfile.*`、`/etc/systemd/system/outdoor-weather-textfile.*`、
-  `/etc/pi-monitoring/` と各 `.service.d/pi-monitoring.conf` を削除。
+  `/etc/tmpfiles.d/pi-monitoring.conf`、`/etc/pi-monitoring/` と各 `.service.d/pi-monitoring.conf` を削除。
 - 外の天気だけ止める: `sudo systemctl disable --now outdoor-weather-textfile.timer` のあと
-  `/var/lib/prometheus/node-exporter/outdoor_weather.prom` と `/etc/pi-monitoring/outdoor-weather.env` を消す。
+  `/run/pi-monitoring-textfile/outdoor_weather.prom` と `/etc/pi-monitoring/outdoor-weather.env` を消す。
 
 ## 部屋の液晶（任意）
 
