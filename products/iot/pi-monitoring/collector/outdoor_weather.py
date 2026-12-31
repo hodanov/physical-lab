@@ -198,9 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--latitude", type=float, required=True)
     parser.add_argument("--longitude", type=float, required=True)
-    parser.add_argument(
-        "--output-dir", type=Path, default=Path("/var/lib/prometheus/node-exporter")
-    )
+    parser.add_argument("--output-dir", type=Path, default=Path("/run/pi-monitoring-textfile"))
     args = parser.parse_args(argv)
     try:
         conditions = fetch_conditions(Location(args.latitude, args.longitude))
