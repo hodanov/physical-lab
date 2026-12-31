@@ -119,9 +119,7 @@ def collect(vcgencmd: Path) -> Snapshot:
 def main(argv: list[str] | None = None) -> int:
     """Collect once and write the metrics file."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--output-dir", type=Path, default=Path("/var/lib/prometheus/node-exporter")
-    )
+    parser.add_argument("--output-dir", type=Path, default=Path("/run/pi-monitoring-textfile"))
     parser.add_argument("--vcgencmd", type=Path, default=Path("/usr/bin/vcgencmd"))
     args = parser.parse_args(argv)
     try:

@@ -47,6 +47,8 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
   `127.0.0.1:3080` and is published with `tailscale serve` on port 8443. Install
   only a pinned release whose signature checks out against the pinned AdGuard
   release key; keep its self-update off. Never commit its password or hash.
+- Collectors write their `.prom` files to `textfile_directory`, which stays on a
+  tmpfs under `/run`. Never point it at the microSD: they are replaced every 15 s.
 - Keep memory in mind: the Pi has 1 GB. Do not add containers or a second time
   series database without an ADR.
 - Every `rpi_*`, `outdoor_*`, and `air_*` metric in the dashboards and rules
