@@ -1,10 +1,7 @@
-# Pinned AdGuard Home release. To update, change the version after reading the
-# release notes (https://github.com/AdguardTeam/AdGuardHome/releases); the play
-# checks the binary's signature, so no checksum is pinned here.
-adguard_home_version: v1.0.2
-adguard_home_release_base: https://github.com/AdguardTeam/AdGuardHome/releases/download
-adguard_home_release_url: >-
-  {{ adguard_home_release_base }}/{{ adguard_home_version }}/AdGuardHome_linux_{{ adguard_home_arch }}.tar.gz
+# Release the first install starts from. From then on adguard_home_update.py keeps AdGuard
+# Home on its newest stable release (ADR-0006), so this only needs a bump now and then,
+# together with adguard_home_schema_version.
+adguard_home_initial_version: v1.0.3
 
 # AdGuard's release signing key, from the "Verify Releases" page of the AdGuard Home
 # wiki (current key since v0.107.10). Fetched from keys.openpgp.org by fingerprint.
@@ -13,18 +10,14 @@ adguard_home_release_key_fingerprints:
 adguard_home_release_key_url: >-
   https://keys.openpgp.org/vks/v1/by-fingerprint/{{ adguard_home_release_key_fingerprints | first }}
 
-# Kernel architecture -> release archive name. Go builds are static, so the arm64
-# build also runs on a 64-bit kernel with a 32-bit userland.
-adguard_home_arch_map:
-  aarch64: arm64
-  armv7l: armv7
-
 adguard_home_user: adguardhome
 adguard_home_install_dir: /opt/adguard-home
 adguard_home_work_dir: /var/lib/adguard-home
 adguard_home_config_dir: /etc/adguard-home
 adguard_home_config_file: "{{ adguard_home_work_dir }}/AdGuardHome.yaml"
-# Configuration schema of the pinned release (LastSchemaVersion in
+adguard_home_updater: /usr/local/libexec/pi-monitoring/adguard_home_update.py
+adguard_home_update_args_file: "{{ adguard_home_config_dir }}/update.args"
+# Configuration schema of the initial release (LastSchemaVersion in
 # internal/configmigrate/configmigrate.go at the release tag).
 adguard_home_schema_version: 35
 

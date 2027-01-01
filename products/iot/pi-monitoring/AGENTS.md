@@ -21,6 +21,9 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
   airmon's reading and the SoC temperature on a 16x2 LCD (`docs/room-display.md`).
   The `room_display` role installs it when `room_display_enabled` is true and
   gives the LCD its own software I2C bus; keep it off the SCD40's bus.
+- `collector/adguard_home_update.py` — not a collector either: a daily timer runs it
+  as root to update AdGuard Home and to go back when a release does not answer DNS
+  (ADR-0006).
 - `ansible/` — the playbook that installs and configures everything,
   Tailscale included. Signing in to Tailscale (`tailscale up`) stays manual.
   The `air_monitor` role builds and runs `airmon` from
@@ -44,9 +47,12 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
   that needs a third-party library is written in Go instead (ADR-0004).
 - AdGuard Home answers DNS only on `127.0.0.1` and the Pi's Tailscale
   addresses, never on the LAN or `0.0.0.0`; its web UI listens on
-  `127.0.0.1:3080` and is published with `tailscale serve` on port 8443. Install
-  only a pinned release whose signature checks out against the pinned AdGuard
-  release key; keep its self-update off. Never commit its password or hash.
+  `127.0.0.1:3080` and is published with `tailscale serve` on port 8443. Never commit
+  its password or hash.
+- Only `adguard_home_update.py` installs AdGuard Home releases, on the first install
+  too, and only when the signature checks out against the pinned AdGuard release key.
+  Keep AdGuard Home's self-update off, and never let the playbook change the version
+  of an existing install (ADR-0006).
 - Collectors write their `.prom` files to `textfile_directory`, which stays on a
   tmpfs under `/run`. Never point it at the microSD: they are replaced every 15 s.
 - Keep memory in mind: the Pi has 1 GB. Do not add containers or a second time

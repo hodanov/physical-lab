@@ -2,9 +2,10 @@ argument_specs:
   main:
     short_description: Run AdGuard Home as the DNS filter for devices on the tailnet
     description:
-      - Downloads the pinned AdGuard Home release, installs the binary only when it
-        carries a good signature from AdGuard's pinned release key, and runs it as an
-        unprivileged systemd service.
+      - Installs AdGuard Home once, only when the binary carries a good signature from
+        AdGuard's pinned release key, and runs it as an unprivileged systemd service.
+      - Installs a daily timer that moves it to the newest stable release after the same
+        check, and back again when the new release does not answer DNS.
       - DNS listens on loopback and the Pi's Tailscale addresses only; the web UI listens
         on loopback and is published to the tailnet with Tailscale Serve over HTTPS.
       - Writes AdGuardHome.yaml once; afterwards the web UI owns it and the play only

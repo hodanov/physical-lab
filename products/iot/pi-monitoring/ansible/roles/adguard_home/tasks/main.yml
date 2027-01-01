@@ -7,17 +7,6 @@
       Check `tailscale status` on the Pi, then run this playbook again.
     quiet: true
 
-- name: Pick the release archive for this CPU
-  ansible.builtin.set_fact:
-    adguard_home_arch: "{{ adguard_home_arch_map[ansible_facts.architecture] | default('') }}"
-
-- name: Check that AdGuard Home ships a build for this CPU
-  ansible.builtin.assert:
-    that:
-      - adguard_home_arch | length > 0
-    fail_msg: "No AdGuard Home build is mapped for {{ ansible_facts.architecture }}."
-    quiet: true
-
 - name: Install gpg (signature check) and htpasswd (password hash)
   ansible.builtin.apt:
     name:
@@ -34,139 +23,38 @@
     verified_apt_key_fingerprints: "{{ adguard_home_release_key_fingerprints }}"
     verified_apt_key_dir: "{{ adguard_home_config_dir }}"
 
-- name: Look for the pinned release
-  ansible.builtin.stat:
-    path: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}/AdGuardHome"
-  register: adguard_home_binary
-
-- name: Download the pinned release and install it only if AdGuard signed it
-  when: not adguard_home_binary.stat.exists
-  block:
-    - name: Create a scratch directory for the download
-      ansible.builtin.tempfile:
-        state: directory
-        suffix: .adguard-home
-      register: adguard_home_scratch
-
-    - name: Download the release archive
-      ansible.builtin.get_url:
-        url: "{{ adguard_home_release_url }}"
-        dest: "{{ adguard_home_scratch.path }}/release.tar.gz"
-        mode: "0600"
-
-    # The release archive stores its members as ./AdGuardHome/..., which an `include`
-    # list without the ./ does not match, so unpack all of it and look for the files.
-    - name: Unpack the release archive
-      ansible.builtin.unarchive:
-        src: "{{ adguard_home_scratch.path }}/release.tar.gz"
-        dest: "{{ adguard_home_scratch.path }}"
-        remote_src: true
-
-    - name: Look for the binary and its signature
-      ansible.builtin.stat:
-        path: "{{ adguard_home_scratch.path }}/AdGuardHome/{{ item }}"
-      loop:
-        - AdGuardHome
-        - AdGuardHome.sig
-      register: adguard_home_unpacked
-
-    - name: Check that the archive holds the binary and its signature
-      ansible.builtin.assert:
-        that:
-          - adguard_home_unpacked.results | rejectattr('stat.exists') | list | length == 0
-        fail_msg: >-
-          {{ adguard_home_release_url }} has no AdGuardHome/AdGuardHome and
-          AdGuardHome/AdGuardHome.sig, so the binary cannot be checked. Nothing was installed.
-        quiet: true
-
-    - name: Load the checked release key into a scratch keyring
-      ansible.builtin.command:
-        argv:
-          - gpg
-          - --homedir
-          - "{{ adguard_home_scratch.path }}"
-          - --batch
-          - --import
-          - "{{ adguard_home_config_dir }}/adguard-home-release.asc"
-      changed_when: false
-
-    - name: Check the signature on the binary
-      ansible.builtin.command:
-        argv:
-          - gpg
-          - --homedir
-          - "{{ adguard_home_scratch.path }}"
-          - --batch
-          - --status-fd
-          - "1"
-          - --verify
-          - "{{ adguard_home_scratch.path }}/AdGuardHome/AdGuardHome.sig"
-          - "{{ adguard_home_scratch.path }}/AdGuardHome/AdGuardHome"
-      register: adguard_home_signature
-      changed_when: false
-      failed_when: false
-
-    # VALIDSIG's last field is the fingerprint of the primary key behind the signing
-    # (sub)key, so this accepts only a good signature from a pinned key.
-    - name: Accept the binary only with a good signature from AdGuard's key
-      vars:
-        adguard_home_signers: >-
-          {{ adguard_home_signature.stdout_lines | select('match', '^\[GNUPG:\] VALIDSIG ')
-             | map('split') | map('last') | list }}
-      ansible.builtin.assert:
-        that:
-          - adguard_home_signature.rc == 0
-          - adguard_home_signers | intersect(adguard_home_release_key_fingerprints | map('upper')) | length > 0
-        fail_msg: >-
-          The AdGuard Home {{ adguard_home_version }} binary from {{ adguard_home_release_url }}
-          has no good signature from {{ adguard_home_release_key_fingerprints | join(', ') }}. It was not
-          installed. gpg said: {{ adguard_home_signature.stderr }}
-        quiet: true
-
-    - name: Create the release directory
-      ansible.builtin.file:
-        path: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}"
-        state: directory
-        mode: "0755"
-
-    - name: Install the checked binary (root-owned, so the service cannot replace it)
-      ansible.builtin.copy:
-        src: "{{ adguard_home_scratch.path }}/AdGuardHome/AdGuardHome"
-        remote_src: true
-        dest: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}/AdGuardHome"
-        owner: root
-        group: root
-        mode: "0755"
-
-  always:
-    - name: Remove the download scratch directory
-      ansible.builtin.file:
-        path: "{{ adguard_home_scratch.path }}"
-        state: absent
-      when: adguard_home_scratch.path is defined
-
-- name: Point the service at the pinned release
+- name: Create the directories for the updater and the releases
   ansible.builtin.file:
-    src: "{{ adguard_home_install_dir }}/{{ adguard_home_version }}"
-    dest: "{{ adguard_home_install_dir }}/current"
-    state: link
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ adguard_home_updater | dirname }}"
+    - "{{ adguard_home_install_dir }}"
+
+- name: Install the updater
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/collector/adguard_home_update.py"
+    dest: "{{ adguard_home_updater }}"
+    mode: "0755"
+
+- name: Install the updater's arguments
+  ansible.builtin.template:
+    src: update.args.j2
+    dest: "{{ adguard_home_update_args_file }}"
+    mode: "0644"
+
+# Only the first install: afterwards the updater owns the version, so running this
+# playbook never takes AdGuard Home back to adguard_home_initial_version.
+- name: Install the first release once AdGuard's signature on it checks out
+  ansible.builtin.command:
+    argv:
+      - "{{ adguard_home_updater }}"
+      - "@{{ adguard_home_update_args_file }}"
+      - --to
+      - "{{ adguard_home_initial_version }}"
+    creates: "{{ adguard_home_install_dir }}/current/AdGuardHome"
   notify: Restart AdGuard Home
-
-- name: Find older releases
-  ansible.builtin.find:
-    paths: "{{ adguard_home_install_dir }}"
-    file_type: directory
-    patterns: v*
-  register: adguard_home_releases
-
-- name: Remove older releases
-  ansible.builtin.file:
-    path: "{{ item.path }}"
-    state: absent
-  loop: "{{ adguard_home_releases.files }}"
-  loop_control:
-    label: "{{ item.path | basename }}"
-  when: item.path | basename != adguard_home_version
 
 - name: Create the service user
   ansible.builtin.user:
@@ -255,6 +143,23 @@
 - name: Keep AdGuard Home running
   ansible.builtin.systemd_service:
     name: adguard-home
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Install the update units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - adguard-home-update.service
+    - adguard-home-update.timer
+  notify: Restart the AdGuard Home update timer
+
+- name: Keep the update timer running
+  ansible.builtin.systemd_service:
+    name: adguard-home-update.timer
     enabled: true
     state: started
     daemon_reload: true
