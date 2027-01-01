@@ -1,0 +1,9 @@
+--install-dir={{ adguard_home_install_dir }}
+--config-file={{ adguard_home_config_file }}
+--release-key={{ adguard_home_config_dir }}/adguard-home-release.asc
+{% for fingerprint in adguard_home_release_key_fingerprints %}
+--fingerprint={{ fingerprint | upper }}
+{% endfor %}
+{% for host in adguard_home_bind_hosts %}
+--dns-server={{ host }}
+{% endfor %}
