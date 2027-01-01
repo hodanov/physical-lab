@@ -1,0 +1,29 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Update AdGuard Home to its newest stable release
+Wants=network-online.target
+After=network-online.target adguard-home.service
+# With Restart below: four tries over an hour and a half, then the unit stays failed until
+# the next day and the HostSystemdServiceFailed alert fires.
+StartLimitIntervalSec=6h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+# Root, to replace the root-owned binary and restart the service.
+ExecStart={{ adguard_home_updater }} @{{ adguard_home_update_args_file }}
+Environment=PYTHONUNBUFFERED=1
+# Exit status 1 is a problem that may pass (the network), 2 needs a person.
+Restart=on-failure
+RestartPreventExitStatus=2
+RestartSec=30min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths={{ adguard_home_install_dir }} {{ adguard_home_work_dir }}

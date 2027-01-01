@@ -202,8 +202,8 @@ Tailscale につないだデバイスだけが、Pi を DNS として使って�
 - DNS は `127.0.0.1` と Pi の Tailscale のアドレスだけで待ち受ける。LAN には出ない。
 - 管理画面は `https://my-rpi.<tailnet名>.ts.net:8443/`（tailnet の中だけ）。
 - バイナリは GitHub の公式リリースを取り、AdGuard の署名を確かめてから入れる。
-  バージョンは `ansible/roles/adguard_home/vars/main.yml` で固定していて、自動では
-  上がらない。
+  そのあとは Pi のタイマーが毎朝、新しい安定版を確かめて自動で上げる
+  （下の「自動更新」）。
 - 上流は Quad9 の DoH、届かないときだけ Cloudflare の DoH。管理画面の
   「設定 → DNS 設定」で変えられる（プレイブックは最初の 1 回しか設定を書かない）。
 - Pi 自身は tailnet の DNS を使わず、LAN の DNS のまま（AdGuard Home が止まっても
@@ -258,6 +258,59 @@ Mac の Tailscale のアドレスから問い合わせが並び、困ること�
 Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンになっていること。
 スマホは Tailscale をオンにしている間だけ効く。
 
+### 自動更新
+
+毎朝 5:00〜5:30 に `adguard-home-update.timer` が動き、新しい安定版があれば入れる。
+決定の理由は [ADR-0006](docs/adr/0006-adguard-home-auto-update.md)。
+
+| 新しい版                   | いつ入るか                           |
+| -------------------------- | ------------------------------------ |
+| パッチ（1.0.3 → 1.0.4）    | 公開から 3 日たった次の朝            |
+| マイナー（1.0.x → 1.1.0）  | 公開から 14 日たった次の朝           |
+| メジャー（1.x → 2.0.0）    | 入れない。公開から 14 日後に知らせる |
+| ベータ版・リリース候補など | 入れない                             |
+
+- AdGuard の署名が合ったものだけを入れ、切り替えたあと DNS が答えるかを確かめる。
+  2 分たっても答えなければ、設定ファイルごと前の版に戻し、その版は飛ばして次の
+  リリースを待つ。切り替えのあいだ DNS は数秒、戻すときは 2〜3 分止まる。
+- 人の確認が要るとき（前の版に戻した、署名が合わない、メジャー版が出た、更新の前から
+  DNS が答えない、GitHub に届かない状態が続く）は `adguard-home-update.service` が
+  failed になり、`HostSystemdServiceFailed` のアラートが出る。理由はログに書いてある。
+- プレイブックを流しても版は変わらない。`adguard_home_initial_version` を使うのは
+  最初に入れるときだけ。
+
+いますぐ確かめる（入れるべき版があればそのまま更新する）:
+
+```sh
+sudo systemctl start adguard-home-update
+journalctl -u adguard-home-update -n 20 --no-pager
+readlink /opt/adguard-home/current          # 使っている版
+systemctl list-timers adguard-home-update   # 次に動く時刻
+```
+
+待たずに入れる、またはリリースノートを読んでメジャー版に上げる（署名と DNS の確認、
+だめなら戻すところは同じ）:
+
+```sh
+sudo /usr/local/libexec/pi-monitoring/adguard_home_update.py @/etc/adguard-home/update.args --to v2.0.0
+```
+
+DNS は答えるのに使っていて困る版から、手で 1 つ前に戻す（例は 1.0.4 → 1.0.3。
+`held-version` に書いた版は飛ばし、次のリリースから自動更新に戻る。それまでは更新の
+サービスが failed になり、飛ばしていることを知らせる）:
+
+```sh
+sudo systemctl stop adguard-home
+sudo install -o adguardhome -g adguardhome -m 600 \
+  /opt/adguard-home/v1.0.3/AdGuardHome.yaml /var/lib/adguard-home/AdGuardHome.yaml
+sudo ln -sfn /opt/adguard-home/v1.0.3 /opt/adguard-home/current
+echo v1.0.4 | sudo tee /opt/adguard-home/held-version
+sudo systemctl start adguard-home
+```
+
+自動更新を止める: `sudo systemctl disable --now adguard-home-update.timer`（プレイブックを
+流すとまた有効になる）。
+
 ### 困ったとき
 
 - Pi が止まって名前解決ができない: デバイスの Tailscale を切るか、管理画面で
@@ -265,10 +318,12 @@ Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンにな
 - 特定のサイトが壊れる: 管理画面の「クエリログ」でブロックされたドメインを探し、
   「ブロック解除」を押す。
 - 状態の確認（Pi 上）: `systemctl status adguard-home`、`journalctl -u adguard-home`。
-- バージョンを上げる: リリースノートを読み、`adguard_home_version` を上げる PR を
-  マージしてプレイブックを流す。署名が合わなければ入れずに止まる。
-- 外す: `sudo tailscale serve --https=8443 off`、`sudo systemctl disable --now adguard-home`、
-  `/etc/systemd/system/adguard-home.service`、`/opt/adguard-home/`、
+- 更新が失敗したと出た: `journalctl -u adguard-home-update -n 20` に理由が出る。署名鍵の
+  期限切れなら、プレイブックを流すと新しい期限の鍵に入れ替わる。
+- 外す: `sudo tailscale serve --https=8443 off`、
+  `sudo systemctl disable --now adguard-home-update.timer adguard-home`、
+  `/etc/systemd/system/adguard-home.service`、`/etc/systemd/system/adguard-home-update.*`、
+  `/usr/local/libexec/pi-monitoring/adguard_home_update.py`、`/opt/adguard-home/`、
   `/var/lib/adguard-home/`、`/etc/adguard-home/` を削除し、`group_vars` の
   `adguard_home_enabled` を `false` にする。Tailscale の管理画面のネームサーバーも外す。
 
