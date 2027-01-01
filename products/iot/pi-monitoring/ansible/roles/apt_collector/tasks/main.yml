@@ -1,0 +1,59 @@
+- name: Create the collector directory
+  ansible.builtin.file:
+    path: /usr/local/libexec/pi-monitoring
+    state: directory
+    mode: "0755"
+
+- name: Install the collector
+  ansible.builtin.copy:
+    src: "{{ pi_monitoring_root }}/collector/{{ item.name }}"
+    dest: "/usr/local/libexec/pi-monitoring/{{ item.name }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - name: textfile.py
+      mode: "0644"
+    - name: apt_periodic.py
+      mode: "0755"
+  notify: Restart the update timer
+
+- name: Create the configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/pi-monitoring
+    - /etc/systemd/system/apt-daily.service.d
+
+# Without this, apt-get update reports success while a repository is unreachable or its
+# signing key has expired. Only apt-daily.service reads the file: set for the whole system,
+# it would also stop this playbook from running to replace an expired key.
+- name: Make the daily update fail when any repository fails
+  ansible.builtin.template:
+    src: apt-daily.conf.j2
+    dest: /etc/pi-monitoring/apt-daily.conf
+    mode: "0644"
+
+- name: Point the daily update at that setting
+  ansible.builtin.template:
+    src: apt-daily-override.conf.j2
+    dest: /etc/systemd/system/apt-daily.service.d/pi-monitoring.conf
+    mode: "0644"
+  notify: Restart the update timer
+
+- name: Install the collector units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - apt-periodic-textfile.service
+    - apt-periodic-textfile.timer
+  notify: Restart the update timer
+
+- name: Keep the update timer running
+  ansible.builtin.systemd_service:
+    name: apt-periodic-textfile.timer
+    enabled: true
+    state: started
+    daemon_reload: true

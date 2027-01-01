@@ -13,9 +13,10 @@ runs AdGuard Home as the DNS ad and tracker filter for devices on the tailnet
 
 - `prometheus/` — scrape configuration, alert rules, and `promtool` rule tests.
 - `grafana/` — provisioned datasource, dashboard provider, and dashboard JSON.
-- `collector/` — `rpi_vcgencmd.py` (firmware health, every 15 s) and
-  `outdoor_weather.py` (Open-Meteo current conditions, every 15 min), each run
-  by a systemd timer as the `prometheus` user and writing through
+- `collector/` — `rpi_vcgencmd.py` (firmware health, every 15 s),
+  `outdoor_weather.py` (Open-Meteo current conditions, every 15 min), and
+  `apt_periodic.py` (age of the automatic updates, every hour), each run by a
+  systemd timer as the `prometheus` user and writing through
   `textfile.py`. Standard library only; they run on the Pi's Python 3.13.
 - `collector/room_display.py` — a long-running service, not a collector: it shows
   airmon's reading and the SoC temperature on a 16x2 LCD (`docs/room-display.md`).

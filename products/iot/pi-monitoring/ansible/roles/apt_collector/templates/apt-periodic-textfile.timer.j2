@@ -1,0 +1,11 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Collect when automatic updates last succeeded every hour
+
+[Timer]
+OnActiveSec=30s
+OnUnitActiveSec=1h
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

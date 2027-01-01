@@ -100,6 +100,18 @@ groups:
           summary: 失敗したサービスがある
           description: systemd のサービスが failed のまま5分たっている。
 
+      - alert: HostAutomaticUpdatesStale
+        expr: |-
+          time() - rpi_apt_last_success_timestamp_seconds > 7 * 24 * 3600
+            or absent(rpi_apt_last_success_timestamp_seconds{step="update"})
+            or absent(rpi_apt_last_success_timestamp_seconds{step="upgrade"})
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: 自動更新が1週間成功していない
+          description: step が update なら更新の確認、upgrade なら適用が、7日を超えて成功していないか記録がない。README の「自動更新の見張り」で原因を調べる。
+
       - alert: HostClockNotSynchronised
         expr: node_timex_sync_status == 0
         for: 15m

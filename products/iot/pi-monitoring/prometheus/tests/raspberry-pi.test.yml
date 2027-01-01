@@ -82,3 +82,61 @@ tests:
             exp_annotations:
               summary: 監視対象に届かない
               description: Prometheus が2分以上この対象を取得できていない。
+
+  # package lists last updated 6 days and 23 hours before the start: fires an hour past seven
+  # days, while the upgrades still succeed
+  - interval: 1m
+    input_series:
+      - series: 'rpi_apt_last_success_timestamp_seconds{step="update", instance="127.0.0.1:9100", job="node"}'
+        values: "-601200x150"
+      - series: 'rpi_apt_last_success_timestamp_seconds{step="upgrade", instance="127.0.0.1:9100", job="node"}'
+        values: "0+60x150"
+    alert_rule_test:
+      - eval_time: 110m
+        alertname: HostAutomaticUpdatesStale
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: HostAutomaticUpdatesStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              step: update
+              instance: 127.0.0.1:9100
+              job: node
+            exp_annotations:
+              summary: 自動更新が1週間成功していない
+              description: step が update なら更新の確認、upgrade なら適用が、7日を超えて成功していないか記録がない。README の「自動更新の見張り」で原因を調べる。
+
+  # a step that has never succeeded has no series and fires after an hour
+  - interval: 1m
+    input_series:
+      - series: 'rpi_apt_last_success_timestamp_seconds{step="update", instance="127.0.0.1:9100", job="node"}'
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HostAutomaticUpdatesStale
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: HostAutomaticUpdatesStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              step: upgrade
+            exp_annotations:
+              summary: 自動更新が1週間成功していない
+              description: step が update なら更新の確認、upgrade なら適用が、7日を超えて成功していないか記録がない。README の「自動更新の見張り」で原因を調べる。
+
+  # the short gap until the first collection after a reboot stays quiet
+  - interval: 1m
+    input_series:
+      - series: 'rpi_apt_last_success_timestamp_seconds{step="update", instance="127.0.0.1:9100", job="node"}'
+        values: "0x10 _x5 0x120"
+      - series: 'rpi_apt_last_success_timestamp_seconds{step="upgrade", instance="127.0.0.1:9100", job="node"}'
+        values: "0x10 _x5 0x120"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HostAutomaticUpdatesStale
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: HostAutomaticUpdatesStale
+        exp_alerts: []

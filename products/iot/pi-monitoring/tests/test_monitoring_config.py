@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from apt_periodic import LastSuccesses, Step
 from outdoor_weather import Conditions, Location
 from rpi_vcgencmd import Snapshot, ThrottledFlags
 
@@ -37,6 +38,7 @@ def _collector_metric_names() -> set[str]:
     expositions = (
         Snapshot(ThrottledFlags(0), 1.2, 0.0).to_exposition(),
         Conditions.parse({"current": {**every_variable, "time": 0}}, 0.0).to_exposition(),
+        LastSuccesses(dict.fromkeys(Step, 0.0)).to_exposition(),
     )
     collector_names = {
         name

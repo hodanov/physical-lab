@@ -72,4 +72,4 @@ select = [
 "**/tests/**" = ["S101", "PLR2004"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["adguard_home_update", "outdoor_weather", "room_display", "rpi_vcgencmd", "textfile", "tsugu65"]
+known-first-party = ["adguard_home_update", "apt_periodic", "outdoor_weather", "room_display", "rpi_vcgencmd", "textfile", "tsugu65"]
