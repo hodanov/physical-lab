@@ -1,0 +1,16 @@
+# Managed by physical-lab products/iot/pi-monitoring/ansible.
+[Unit]
+Description=Write when automatic updates last succeeded for node_exporter
+
+[Service]
+Type=oneshot
+User=prometheus
+Group=prometheus
+ExecStart=/usr/local/libexec/pi-monitoring/apt_periodic.py --output-dir {{ textfile_directory }}
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+ReadWritePaths={{ textfile_directory }}

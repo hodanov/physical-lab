@@ -47,8 +47,8 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 
 ホームに「Raspberry Pi」ダッシュボードが出る。
 
-- いまの状態: 電源（電圧低下）、起動後の電圧低下の有無、SoC 温度、CPU、メモリ、
-  発火中のアラート数
+- いまの状態: 電源（電圧低下）、起動後の電圧低下の有無、自動更新が前回成功してからの時間、
+  SoC 温度、CPU、メモリ、発火中のアラート数
 - 電源とファームウェア: 電圧低下・CPU 制限・温度制限のタイムライン、コア電圧
 - CPU と温度: SoC 温度、CPU 使用率、CPU クロック、ロードアベレージ
 - メモリとストレージ: メモリ、監視スタック自身のメモリ、microSD の使用率と読み書き、
@@ -82,6 +82,7 @@ Raspberry Pi 3 Model B+（`my-rpi`）の状態を、ブラウザで開くダッ�
 | HostRootFilesystemFull              | microSD の空き 15% 未満              | warning            |
 | HostRootFilesystemReadOnly          | microSD が読み取り専用になった       | critical           |
 | HostSystemdServiceFailed            | failed のサービスが 5 分             | warning            |
+| HostAutomaticUpdatesStale           | 自動更新が 7 日成功していない        | warning            |
 | HostClockNotSynchronised            | 時刻同期が 15 分止まった             | warning            |
 | ScrapeTargetDown                    | 監視対象に 2 分届かない              | critical           |
 | OutdoorWeatherStale                 | 外の天気が 1 時間取れていない        | warning            |
@@ -159,6 +160,7 @@ Mac やスマホで開く。同じコマンドは何度流しても同じ状態�
 ```sh
 systemctl status prometheus prometheus-node-exporter grafana-server rpi-vcgencmd-textfile.timer
 cat /run/pi-monitoring-textfile/rpi_vcgencmd.prom
+cat /run/pi-monitoring-textfile/apt_periodic.prom
 systemctl status outdoor-weather-textfile.timer
 cat /run/pi-monitoring-textfile/outdoor_weather.prom
 tailscale serve status
@@ -272,6 +274,47 @@ Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンにな
   `/var/lib/adguard-home/`、`/etc/adguard-home/` を削除し、`group_vars` の
   `adguard_home_enabled` を `false` にする。Tailscale の管理画面のネームサーバーも外す。
 
+## 自動更新の見張り
+
+Debian の自動更新は、失敗してもサービスが成功扱いで終わるので、failed のサービスを
+見るアラートには出ない。代わりに、成功したときだけ OS が付ける印（`/var/lib/apt/periodic/`
+のファイルの日時）を 1 時間ごとに読み、前回の成功からの時間をダッシュボードに出す。
+
+| 表示 | step      | 印              | 意味                                                           |
+| ---- | --------- | --------------- | -------------------------------------------------------------- |
+| 確認 | `update`  | `update-stamp`  | 更新があるかを、全部の配布元に聞けた                           |
+| 適用 | `upgrade` | `upgrade-stamp` | 更新を入れる処理が最後まで成功した（入れるものがない日も含む） |
+
+どちらも 1 日 1 回は動く。2 日を超えるとパネルがオレンジ、7 日を超えると赤になって
+アラートが出る。印がまだないときは「記録なし」と出て、1 時間続くとアラートになる。
+
+apt は、配布元に届かないときや署名鍵が期限切れのときも、手元に前回の一覧があれば
+警告だけで成功扱いにする。これだと「確認」が止まったことに気づけないので、
+`apt-daily.service` にだけ `APT::Update::Error-Mode "any"` を渡し、配布元が 1 つでも
+だめなら失敗にしている。ほかの配布元の更新はそのまま続く。システム全体に入れないのは、
+期限切れの鍵を直すためのプレイブックまで止まるから。
+
+アラートが出たら、Pi で原因を見る。
+
+```sh
+sudo apt update  # 確認: 失敗した配布元と理由が出る
+sudo tail -n 40 /var/log/unattended-upgrades/unattended-upgrades.log  # 適用
+systemctl list-timers 'apt-daily*'
+```
+
+`EXPKEYSIG` が出たら下の「署名鍵の指紋」のとおりプレイブックを流し直す。直したあと
+すぐ表示に反映するには、Pi で次を実行する（待っていても次の自動更新で消える）。
+
+```sh
+sudo systemctl start apt-daily.service && sudo systemctl start apt-daily-upgrade.service
+sudo systemctl start apt-periodic-textfile.service
+```
+
+- 出ないもの: 設定ファイルの確認待ちや hold で特定のパッケージだけ見送られている、
+  配布元の登録や許可（`Origins-Pattern`）が外れている、配布元が新しい版を出していない。
+  どれも自動更新の処理としては成功する。
+- 1 週間以上電源を切っていたあとは、最初の更新が終わるまで（長くて半日ほど）アラートが出る。
+
 ## 運用メモ
 
 - 保存期間は 30 日、上限 2GB（`ansible/group_vars/pi_monitoring.yml`）。
@@ -285,6 +328,7 @@ Mac の Tailscale アプリでは「Use Tailscale DNS settings」がオンにな
 - 外す: `sudo tailscale serve reset` のあと
   `sudo apt purge grafana prometheus prometheus-node-exporter`、
   `/etc/systemd/system/rpi-vcgencmd-textfile.*`、`/etc/systemd/system/outdoor-weather-textfile.*`、
+  `/etc/systemd/system/apt-periodic-textfile.*`、`/etc/systemd/system/apt-daily.service.d/pi-monitoring.conf`、
   `/etc/tmpfiles.d/pi-monitoring.conf`、`/etc/pi-monitoring/` と各 `.service.d/pi-monitoring.conf` を削除。
 - 外の天気だけ止める: `sudo systemctl disable --now outdoor-weather-textfile.timer` のあと
   `/run/pi-monitoring-textfile/outdoor_weather.prom` と `/etc/pi-monitoring/outdoor-weather.env` を消す。

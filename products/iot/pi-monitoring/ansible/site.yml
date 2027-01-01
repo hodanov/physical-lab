@@ -21,6 +21,7 @@
     - tailscale
     - node_exporter
     - rpi_collector
+    - apt_collector
     - role: weather_collector
       when: weather_collector_latitude | length > 0 and weather_collector_longitude | length > 0
     - prometheus
